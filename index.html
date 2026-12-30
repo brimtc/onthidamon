@@ -48,12 +48,6 @@
     .press-btn:active { transform: scale(0.985); }
     .option-card { transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease; }
     .option-card:active:not(:disabled) { transform: scale(0.992); }
-    .drop-zone-active {
-      outline: 2px dashed #10b981 !important;
-      outline-offset: 2px;
-      background-color: rgba(16, 185, 129, 0.12) !important;
-      transition: all 0.15s ease;
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -404,7 +398,7 @@
     <div class="w-full max-w-md rounded-2xl border border-zinc-300 dark:border-hairline bg-white dark:bg-card p-5 sm:p-6 space-y-5 fade-in">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-extrabold">Thiết lập bài ôn tập</h3>
-        <button type="button" onclick="closeModal('quizSetupModal')" class="w-8 h-8 rounded-lg border border-zinc-300 dark:border-hairline font-bold">×</button>
+        <button type="button" onclick="closeModal('quizSetupModal')" class="px-2.5 h-8 rounded-lg border border-zinc-300 dark:border-hairline font-bold text-xs flex items-center gap-1">× <span class="text-[10px] opacity-60">[Esc]</span></button>
       </div>
       <div id="setupSourceLabel" class="text-xs font-semibold text-emerald-500"></div>
 
@@ -422,26 +416,89 @@
         </div>
       </div>
 
+      <!-- Thanh ngang số lượng câu hỏi -->
       <div class="space-y-2">
-        <label class="text-xs font-bold uppercase tracking-wide text-zinc-500">Số lượng câu hỏi</label>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="setSetupCount('all')" data-sc="all" class="sc-btn py-2 rounded-xl text-xs font-bold border">Tất cả</button>
-          <button type="button" onclick="setSetupCount(10)" data-sc="10" class="sc-btn py-2 rounded-xl text-xs font-bold border">10</button>
-          <button type="button" onclick="setSetupCount(20)" data-sc="20" class="sc-btn py-2 rounded-xl text-xs font-bold border">20</button>
-          <button type="button" onclick="setSetupCount(30)" data-sc="30" class="sc-btn py-2 rounded-xl text-xs font-bold border">30</button>
-          <button type="button" onclick="setSetupCount(40)" data-sc="40" class="sc-btn py-2 rounded-xl text-xs font-bold border">40</button>
-          <button type="button" onclick="setSetupCount(50)" data-sc="50" class="sc-btn py-2 rounded-xl text-xs font-bold border">50</button>
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-bold uppercase tracking-wide text-zinc-500">Số lượng câu hỏi</label>
+          <span id="setupCountLabel" class="text-xs font-extrabold text-emerald-500">20 câu</span>
         </div>
-        <input id="setupCustomCount" type="number" min="1" placeholder="Hoặc nhập số câu tùy chỉnh..." class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-100 dark:bg-obsidian border border-zinc-300 dark:border-hairline focus:outline-none focus:border-emerald-500" />
+        <div class="relative py-2">
+          <div class="absolute left-3 right-3 top-1/2 -translate-y-1/2 h-1 rounded-full bg-zinc-200 dark:bg-zinc-800"></div>
+          <div id="setupCountBarFill" class="absolute left-3 top-1/2 -translate-y-1/2 h-1 rounded-full bg-emerald-500 transition-all duration-150" style="width:0%"></div>
+          <div class="relative grid grid-cols-5">
+            <button type="button" onclick="setSetupCount(20)" data-sc="20" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+              <span class="sc-dot w-4 h-4 rounded-full border-2 border-emerald-500 bg-emerald-500 transition"></span>
+              <span>20</span>
+            </button>
+            <button type="button" onclick="setSetupCount(30)" data-sc="30" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+              <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
+              <span>30</span>
+            </button>
+            <button type="button" onclick="setSetupCount(45)" data-sc="45" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+              <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
+              <span>45</span>
+            </button>
+            <button type="button" onclick="setSetupCount(50)" data-sc="50" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+              <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
+              <span>50</span>
+            </button>
+            <button type="button" onclick="setSetupCount(60)" data-sc="60" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+              <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
+              <span>60</span>
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div id="setupTimerBlock" class="hidden space-y-1.5">
-        <label class="text-xs font-bold uppercase tracking-wide text-zinc-500">Thời gian đếm ngược (phút, 0 = không giới hạn)</label>
-        <input id="setupTimerMinutes" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl text-sm bg-zinc-100 dark:bg-obsidian border border-zinc-300 dark:border-hairline focus:outline-none focus:border-emerald-500" />
+      <!-- Thanh ngang thời gian thi (chỉ hiện khi chọn Thi thử) -->
+      <div id="setupTimerBlock" class="hidden space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-bold uppercase tracking-wide text-zinc-500">Thời gian thi</label>
+          <span id="setupTimerLabel" class="text-xs font-extrabold text-sky-400">15 phút</span>
+        </div>
+        <div class="relative py-2">
+          <div class="absolute left-3 right-3 top-1/2 -translate-y-1/2 h-1 rounded-full bg-zinc-200 dark:bg-zinc-800"></div>
+          <div id="setupTimerBarFill" class="absolute left-3 top-1/2 -translate-y-1/2 h-1 rounded-full bg-sky-500 transition-all duration-150" style="width:0%"></div>
+          <div class="relative grid grid-cols-5">
+            <button type="button" onclick="setSetupTimer(15)" data-st="15" class="st-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+              <span class="st-dot w-4 h-4 rounded-full border-2 border-sky-500 bg-sky-500 transition"></span>
+              <span>15p</span>
+            </button>
+            <button type="button" onclick="setSetupTimer(20)" data-st="20" class="st-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+              <span class="st-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
+              <span>20p</span>
+            </button>
+            <button type="button" onclick="setSetupTimer(30)" data-st="30" class="st-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+              <span class="st-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
+              <span>30p</span>
+            </button>
+            <button type="button" onclick="setSetupTimer(60)" data-st="60" class="st-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+              <span class="st-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
+              <span>60p</span>
+            </button>
+            <button type="button" onclick="setSetupTimer(70)" data-st="70" class="st-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+              <span class="st-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
+              <span>70p</span>
+            </button>
+          </div>
+        </div>
       </div>
 
-      <button type="button" onclick="confirmStartQuiz()" class="w-full py-3 rounded-xl font-extrabold text-sm bg-emerald-500 hover:bg-emerald-400 text-black">
-        🔀 Xáo trộn & Bắt đầu ngay
+      <!-- Nút bật tắt mix Q và mix A -->
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" id="toggleMixQBtn" onclick="toggleMixQ()" class="py-2.5 px-3 rounded-xl text-xs font-extrabold border transition flex items-center justify-between">
+          <span>mix Q</span>
+          <span id="mixQState" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-500">BẬT</span>
+        </button>
+        <button type="button" id="toggleMixABtn" onclick="toggleMixA()" class="py-2.5 px-3 rounded-xl text-xs font-extrabold border transition flex items-center justify-between">
+          <span>mix A</span>
+          <span id="mixAState" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-500">BẬT</span>
+        </button>
+      </div>
+
+      <button type="button" onclick="confirmStartQuiz()" class="w-full py-3 rounded-xl font-extrabold text-sm bg-emerald-500 hover:bg-emerald-400 text-black flex items-center justify-center gap-2">
+        <span>Bắt đầu ngay</span>
+        <span class="text-[11px] font-bold opacity-75">[Enter]</span>
       </button>
     </div>
   </div>
@@ -474,7 +531,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <label class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 cursor-pointer hover:bg-emerald-500/25">
             📁 Chọn file (.xlsx / .csv / .docx / .txt / .json)
-            <input type="file" accept=".xlsx,.xls,.csv,.docx,.txt,.md,.json,application/json,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onchange="handleImportFileUpload(event)" class="hidden" />
+            <input type="file" multiple accept=".xlsx,.xls,.csv,.docx,.txt,.md,.json,application/json,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onchange="handleImportFileUpload(event)" class="hidden" />
           </label>
           <button type="button" onclick="downloadExcelTemplate()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500/15 text-sky-500 border border-sky-500/30 hover:bg-sky-500/25">⬇ Mẫu Excel</button>
           <button type="button" onclick="copyTextTemplate()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">📋 Mẫu Word/Text</button>
@@ -518,7 +575,7 @@
     <div class="w-full max-w-md rounded-2xl border border-zinc-300 dark:border-hairline bg-white dark:bg-card p-5 sm:p-6 space-y-4 fade-in">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-extrabold">Sao lưu & Khôi phục toàn bộ</h3>
-        <button type="button" onclick="closeModal('backupModal')" class="w-8 h-8 rounded-lg border border-zinc-300 dark:border-hairline font-bold">×</button>
+        <button type="button" onclick="closeModal('backupModal')" class="px-2.5 h-8 rounded-lg border border-zinc-300 dark:border-hairline font-bold text-xs flex items-center gap-1">× <span class="text-[10px] opacity-60">[Esc]</span></button>
       </div>
       <p class="text-xs text-zinc-500">Xuất toàn bộ Môn học, Mục, Câu hỏi và Tiến độ câu sai thành 1 file JSON UTF-8 dự phòng.</p>
       <div class="space-y-2.5">
@@ -538,7 +595,7 @@
     <div class="w-full max-w-2xl rounded-2xl border border-zinc-300 dark:border-hairline bg-white dark:bg-card p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto fade-in">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-extrabold">Chỉnh sửa câu hỏi</h3>
-        <button type="button" onclick="closeModal('editQuestionModal')" class="w-8 h-8 rounded-lg border border-zinc-300 dark:border-hairline font-bold">×</button>
+        <button type="button" onclick="closeModal('editQuestionModal')" class="px-2.5 h-8 rounded-lg border border-zinc-300 dark:border-hairline font-bold text-xs flex items-center gap-1">× <span class="text-[10px] opacity-60">[Esc]</span></button>
       </div>
       <div class="space-y-3">
         <div>
@@ -563,7 +620,7 @@
     <div class="w-full max-w-lg rounded-2xl border border-zinc-300 dark:border-hairline bg-white dark:bg-card p-5 sm:p-6 space-y-4 max-h-[85vh] overflow-y-auto fade-in">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-extrabold">🕒 Lịch sử thi thử & học tập</h3>
-        <button type="button" onclick="closeModal('historyModal')" class="w-8 h-8 rounded-lg border border-zinc-300 dark:border-hairline font-bold">×</button>
+        <button type="button" onclick="closeModal('historyModal')" class="px-2.5 h-8 rounded-lg border border-zinc-300 dark:border-hairline font-bold text-xs flex items-center gap-1">× <span class="text-[10px] opacity-60">[Esc]</span></button>
       </div>
       <div id="historyListContainer" class="space-y-2.5"></div>
     </div>
@@ -606,14 +663,18 @@
       history: []         // [{ id, title, mode, score, total, pct, durationSec, createdAt }]
     };
 
+    // Dán cấu hình Firebase của bạn vào đây (lấy ở Firebase Console -> Project Settings)
+    const MANUAL_FIREBASE_CONFIG = null;
+    /* Ví dụ:
     const MANUAL_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCuPLN5ZvpxyInu2xYat9Gyc8kiiKwz_ao",
-  authDomain: "on-thi-da-mon.firebaseapp.com",
-  projectId: "on-thi-da-mon",
-  storageBucket: "on-thi-da-mon.firebasestorage.app",
-  messagingSenderId: "722690078753",
-  appId: "1:722690078753:web:df81cdadafa575e5de8b60"
-};
+      apiKey: "...",
+      authDomain: "...",
+      projectId: "...",
+      storageBucket: "...",
+      messagingSenderId: "...",
+      appId: "..."
+    };
+    */
 
     // Mã kho đồng bộ chung (giữ giống nhau trên máy tính & điện thoại)
     const SHARED_SYNC_ID = 'shared_main';
@@ -630,7 +691,12 @@
     let setupTargetTopicIds = [];
     let setupScopeLabel = '';
     let setupMode = 'learn';
-    let setupCount = 'all';
+    const COUNT_STEPS = [20, 30, 45, 50, 60];
+    const TIMER_STEPS = [15, 20, 30, 60, 70];
+    let setupCount = 20;
+    let setupTimerMin = 15;
+    let mixQEnabled = true;
+    let mixAEnabled = true;
 
     // Active Quiz Session
     let session = {
@@ -2393,56 +2459,84 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       setupTargetTopicIds = topicIds;
       setupScopeLabel = scope === 'topic'
         ? `Mục: ${state.topics.find(t => t.id === topicIds[0])?.name || ''} (${pool.length} câu)`
-        : `Trộn ${topicIds.length} mục đã chọn (${pool.length} câu)`;
+        : `${topicIds.length} mục đã chọn (${pool.length} câu)`;
       document.getElementById('setupSourceLabel').textContent = setupScopeLabel;
-      document.getElementById('setupCustomCount').value = '';
       setSetupMode('learn');
-      setSetupCount('all');
+      setSetupCount(20);
+      renderMixButtons();
       openModal('quizSetupModal');
     };
 
     window.setSetupMode = (mode) => {
       setupMode = mode;
-      const activeCls = 'p-3 rounded-xl border border-emerald-500 bg-emerald-500/15 text-emerald-500 text-left transition';
-      const inactiveCls = 'p-3 rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian text-zinc-500 text-left transition';
-      document.getElementById('setupModeLearn').className = mode === 'learn' ? activeCls : inactiveCls;
-      document.getElementById('setupModeExam').className = mode === 'exam' ? activeCls : inactiveCls;
-      document.getElementById('setupTimerBlock').classList.toggle('hidden', mode !== 'exam');
+      const learnBtn = document.getElementById('setupModeLearn');
+      const examBtn = document.getElementById('setupModeExam');
+      if (mode === 'learn') {
+        learnBtn.className = 'p-3 rounded-xl border border-emerald-500 bg-emerald-500/10 text-emerald-500 text-left transition';
+        examBtn.className = 'p-3 rounded-xl border border-zinc-300 dark:border-hairline text-left transition opacity-70';
+        document.getElementById('setupTimerBlock').classList.add('hidden');
+      } else {
+        examBtn.className = 'p-3 rounded-xl border border-sky-500 bg-sky-500/10 text-sky-400 text-left transition';
+        learnBtn.className = 'p-3 rounded-xl border border-zinc-300 dark:border-hairline text-left transition opacity-70';
+        document.getElementById('setupTimerBlock').classList.remove('hidden');
+      }
     };
 
     window.setSetupCount = (val) => {
-      setupCount = val;
-      document.querySelectorAll('.sc-btn').forEach(b => {
-        const active = String(b.dataset.sc) === String(val);
-        b.className = `sc-btn py-2 rounded-xl text-xs font-bold border transition ${active ? 'border-emerald-500 bg-emerald-500 text-black' : 'border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian text-zinc-500'}`;
+      const idx = COUNT_STEPS.indexOf(Number(val));
+      if (idx === -1) return;
+      setupCount = COUNT_STEPS[idx];
+      document.getElementById('setupCountLabel').textContent = `${setupCount} câu`;
+      document.getElementById('setupCountBarFill').style.width = `${(idx / (COUNT_STEPS.length - 1)) * 92}%`;
+      document.querySelectorAll('.sc-btn').forEach((b, i) => {
+        const dot = b.querySelector('.sc-dot');
+        if (i === idx) {
+          dot.className = 'sc-dot w-4 h-4 rounded-full border-2 border-emerald-500 bg-emerald-500 transition scale-110';
+          b.className = 'sc-btn flex flex-col items-center gap-1.5 text-xs font-extrabold text-emerald-500';
+        } else {
+          dot.className = 'sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition';
+          b.className = 'sc-btn flex flex-col items-center gap-1.5 text-xs font-bold text-zinc-500';
+        }
+      });
+      setSetupTimer(TIMER_STEPS[idx]);
+    };
+
+    window.setSetupTimer = (min) => {
+      const idx = TIMER_STEPS.indexOf(Number(min));
+      if (idx === -1) return;
+      setupTimerMin = TIMER_STEPS[idx];
+      document.getElementById('setupTimerLabel').textContent = `${setupTimerMin} phút`;
+      document.getElementById('setupTimerBarFill').style.width = `${(idx / (TIMER_STEPS.length - 1)) * 92}%`;
+      document.querySelectorAll('.st-btn').forEach((b, i) => {
+        const dot = b.querySelector('.st-dot');
+        if (i === idx) {
+          dot.className = 'st-dot w-4 h-4 rounded-full border-2 border-sky-500 bg-sky-500 transition scale-110';
+          b.className = 'st-btn flex flex-col items-center gap-1.5 text-xs font-extrabold text-sky-400';
+        } else {
+          dot.className = 'st-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition';
+          b.className = 'st-btn flex flex-col items-center gap-1.5 text-xs font-bold text-zinc-500';
+        }
       });
     };
 
+    function renderMixButtons() {
+      const qBtn = document.getElementById('toggleMixQBtn');
+      const aBtn = document.getElementById('toggleMixABtn');
+      document.getElementById('mixQState').textContent = mixQEnabled ? 'BẬT' : 'TẮT';
+      document.getElementById('mixAState').textContent = mixAEnabled ? 'BẬT' : 'TẮT';
+      qBtn.className = `py-2.5 px-3 rounded-xl text-xs font-extrabold border transition flex items-center justify-between ${mixQEnabled ? 'border-emerald-500 bg-emerald-500/10 text-emerald-500' : 'border-zinc-300 dark:border-hairline text-zinc-500'}`;
+      aBtn.className = `py-2.5 px-3 rounded-xl text-xs font-extrabold border transition flex items-center justify-between ${mixAEnabled ? 'border-emerald-500 bg-emerald-500/10 text-emerald-500' : 'border-zinc-300 dark:border-hairline text-zinc-500'}`;
+    }
+
+    window.toggleMixQ = () => { mixQEnabled = !mixQEnabled; renderMixButtons(); };
+    window.toggleMixA = () => { mixAEnabled = !mixAEnabled; renderMixButtons(); };
+
     window.confirmStartQuiz = () => {
       const pool = state.questions.filter(q => setupTargetTopicIds.includes(q.topicId));
-      const customN = Number(document.getElementById('setupCustomCount').value);
-      let limit = pool.length;
-      if (customN > 0) limit = Math.min(customN, pool.length);
-      else if (setupCount !== 'all') limit = Math.min(Number(setupCount), pool.length);
-
-      const timerMin = setupMode === 'exam' ? Math.max(0, Number(document.getElementById('setupTimerMinutes').value) || 0) : 0;
+      const limit = Math.min(setupCount, pool.length);
+      const timerMin = setupMode === 'exam' ? setupTimerMin : 0;
       closeModal('quizSetupModal');
       startSession(pool, limit, setupMode, setupScopeLabel, timerMin, false);
-    };
-
-    window.startWrongReview = (scope) => {
-      let pool = [];
-      let label = '';
-      if (scope === 'all') {
-        pool = getWrongQuestionsForPool(state.questions);
-        label = 'Ôn lại câu sai (Tất cả môn)';
-      } else if (scope === 'subject') {
-        pool = getWrongQuestionsForPool(state.questions.filter(q => q.subjectId === activeSubjectId));
-        const s = state.subjects.find(x => x.id === activeSubjectId);
-        label = `Ôn lại câu sai — ${s?.name || ''}`;
-      }
-      if (pool.length === 0) return showToast('Không có câu sai nào cần ôn lại!');
-      startSession(pool, pool.length, 'learn', label, 0, true);
     };
 
     function startSession(rawPool, limit, mode, title, countdownMin, isWrongReview) {
@@ -2971,6 +3065,46 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
     }
 
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const modalIds = ['dialogModal', 'editQuestionModal', 'importModal', 'quizSetupModal', 'backupModal', 'historyModal'];
+        for (const id of modalIds) {
+          const el = document.getElementById(id);
+          if (el && !el.classList.contains('hidden')) {
+            e.preventDefault();
+            closeModal(id);
+            return;
+          }
+        }
+        if (!document.getElementById('quizView').classList.contains('hidden')) {
+          e.preventDefault();
+          confirmExitQuiz();
+        }
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        if (!document.getElementById('dialogModal').classList.contains('hidden')) {
+          e.preventDefault();
+          document.getElementById('dialogConfirmBtn').click();
+          return;
+        }
+        if (!document.getElementById('quizSetupModal').classList.contains('hidden')) {
+          e.preventDefault();
+          confirmStartQuiz();
+          return;
+        }
+        if (!document.getElementById('importModal').classList.contains('hidden') && document.activeElement?.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          executeJsonImport();
+          return;
+        }
+        if (!document.getElementById('editQuestionModal').classList.contains('hidden') && document.activeElement?.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          saveEditedQuestion();
+          return;
+        }
+      }
+
       if (document.getElementById('quizView').classList.contains('hidden')) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       const k = e.key.toLowerCase();
@@ -2979,97 +3113,10 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       else if (['3', 'c'].includes(k)) selectQuizOption(2);
       else if (['4', 'd'].includes(k)) selectQuizOption(3);
       else if (k === 'h') toggleHint();
+      else if (k === 'f' && session.mode === 'exam') toggleFlagCurrent();
       else if (e.key === 'Enter' || e.key === 'ArrowRight') goNextQuestion();
       else if (e.key === 'ArrowLeft') goPrevQuestion();
     });
-
-    // =========================================================================
-    // 14. DRAG & DROP CHO CÁC MỤC NHẬP FILE
-    // =========================================================================
-    function matchesAcceptRule(file, accept) {
-      if (!accept) return true;
-      const name = (file.name || '').toLowerCase();
-      const type = (file.type || '').toLowerCase();
-      return accept.split(',').some(rule => {
-        rule = rule.trim().toLowerCase();
-        if (rule.startsWith('.')) return name.endsWith(rule);
-        if (rule.endsWith('/*')) return type.startsWith(rule.slice(0, -1));
-        return type === rule;
-      });
-    }
-
-    function bindFileDropZone(zoneEl, inputEl) {
-      if (!zoneEl || !inputEl || zoneEl.dataset.dropBound) return;
-      zoneEl.dataset.dropBound = '1';
-
-      let dragDepth = 0;
-      const setActive = (on) => zoneEl.classList.toggle('drop-zone-active', on);
-
-      zoneEl.addEventListener('dragenter', (e) => {
-        if (!e.dataTransfer?.types?.includes('Files')) return;
-        e.preventDefault();
-        e.stopPropagation();
-        dragDepth++;
-        setActive(true);
-      });
-
-      zoneEl.addEventListener('dragover', (e) => {
-        if (!e.dataTransfer?.types?.includes('Files')) return;
-        e.preventDefault();
-        e.stopPropagation();
-        e.dataTransfer.dropEffect = 'copy';
-      });
-
-      zoneEl.addEventListener('dragleave', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dragDepth = Math.max(0, dragDepth - 1);
-        if (dragDepth === 0) setActive(false);
-      });
-
-      zoneEl.addEventListener('drop', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dragDepth = 0;
-        setActive(false);
-
-        const files = Array.from(e.dataTransfer?.files || []);
-        if (files.length === 0) return;
-
-        const accept = (inputEl.getAttribute('accept') || '').trim();
-        const file = files[0];
-        if (!matchesAcceptRule(file, accept)) {
-          showToast(`Định dạng file "${file.name}" không được hỗ trợ ở mục này.`);
-          return;
-        }
-
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        inputEl.files = dt.files;
-        inputEl.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-    }
-
-    function initDragAndDrop() {
-      // 1. Khung Nạp câu hỏi (#importModal): thả vào cả khung modal, ô dán text hoặc nút Chọn file
-      const importModal = document.getElementById('importModal');
-      const importInput = importModal?.querySelector('input[type="file"]');
-      if (importModal && importInput) {
-        bindFileDropZone(importModal.firstElementChild, importInput);
-        bindFileDropZone(importInput.closest('label'), importInput);
-        bindFileDropZone(document.getElementById('importJsonTextarea'), importInput);
-      }
-
-      // 2. Khung Sao lưu / Khôi phục (#backupModal): thả vào cả khung modal hoặc nút Nhập file sao lưu
-      const backupModal = document.getElementById('backupModal');
-      const backupInput = backupModal?.querySelector('input[type="file"]');
-      if (backupModal && backupInput) {
-        bindFileDropZone(backupModal.firstElementChild, backupInput);
-        bindFileDropZone(backupInput.closest('label'), backupInput);
-      }
-    }
-
-    initDragAndDrop();
 
     // Boot
     applySavedTheme();
