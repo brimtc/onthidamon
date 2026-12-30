@@ -258,77 +258,98 @@
     </section>
 
     <!-- ======== VIEW 4: QUIZ PLAYER ======== -->
-    <section id="quizView" class="hidden fade-in space-y-4">
-      <!-- Top Bar -->
-      <div class="rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-3.5 sm:p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-          <div class="flex items-center gap-2">
-            <span id="quizModeBadge" class="px-2.5 py-1 rounded-full font-bold text-[11px]"></span>
-            <span id="quizProgressLabel" class="font-bold">Câu 1 / 10</span>
+    <section id="quizView" class="hidden fade-in">
+      <div id="quizLayoutRow" class="flex flex-col lg:flex-row items-start gap-4 transition-all duration-200">
+        <!-- Main Quiz Column (centered when nav collapsed, pushed left when nav open) -->
+        <div id="quizMainColumn" class="w-full max-w-3xl mx-auto lg:mx-0 lg:flex-1 space-y-4 transition-all duration-200">
+          <!-- Top Bar -->
+          <div class="rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-3.5 sm:p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+              <div class="flex items-center gap-2">
+                <span id="quizModeBadge" class="px-2.5 py-1 rounded-full font-bold text-[11px]"></span>
+                <span id="quizProgressLabel" class="font-bold">Câu 1 / 10</span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span id="quizTimerDisplay" class="font-mono font-bold text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline">00:00</span>
+                <button type="button" id="quizSubmitBtn" onclick="requestSubmitExam()" class="hidden px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black">
+                  Nộp bài
+                </button>
+                <button type="button" onclick="confirmExitQuiz()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">
+                  Thoát <span class="text-[10px] opacity-60">[Esc]</span>
+                </button>
+              </div>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 overflow-hidden">
+              <div id="quizProgressBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
+            </div>
           </div>
-          <div class="flex items-center gap-2.5">
-            <span id="quizTimerDisplay" class="font-mono font-bold text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline">00:00</span>
-            <button type="button" id="quizSubmitBtn" onclick="requestSubmitExam()" class="hidden px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black">
-              Nộp bài
-            </button>
-            <button type="button" onclick="confirmExitQuiz()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">
-              Thoát
-            </button>
+
+          <!-- Question Card -->
+          <div class="rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-5 sm:p-7 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="qTopicBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline text-zinc-600 dark:text-zinc-400"></span>
+                <span id="qStreakBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full border"></span>
+              </div>
+              <button type="button" id="flagQuestionBtn" onclick="toggleFlagCurrent()" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg border transition">
+                ⚑ Đánh dấu [F]
+              </button>
+            </div>
+
+            <h2 id="qText" class="text-base sm:text-xl font-bold leading-relaxed"></h2>
+
+            <!-- Optional Hint -->
+            <div id="qHintBox" class="hidden rounded-xl p-3.5 text-xs sm:text-sm border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+              <strong>💡 Gợi ý:</strong> <span id="qHintText"></span>
+            </div>
+
+            <!-- Options -->
+            <div id="qOptionsContainer" class="space-y-2.5"></div>
+
+            <!-- Learn Mode Feedback Rationale -->
+            <div id="qLearnFeedback" class="hidden space-y-2.5 pt-2"></div>
+
+            <!-- Footer Controls -->
+            <div class="pt-4 border-t border-zinc-200 dark:border-hairline flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" id="qPrevBtn" onclick="goPrevQuestion()" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2 disabled:opacity-40">
+                  ← Trước
+                </button>
+                <button type="button" id="qHintBtn" onclick="toggleHint()" class="hidden px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-amber-500/40 text-amber-500 hover:bg-amber-500/10">
+                  💡 Gợi ý [H]
+                </button>
+              </div>
+              <button type="button" id="qNextBtn" onclick="handleSpaceConfirmOrNext()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black flex items-center gap-1.5">
+                <span id="qNextLabel">Câu tiếp theo →</span>
+                <span class="text-[10px] opacity-75">[Space]</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="text-center text-[11px] text-zinc-500">
+            Phím tắt: <strong class="text-zinc-400">A–D / 1–4</strong> chọn đáp án • <strong class="text-zinc-400">Space</strong> xác nhận &amp; sang câu • <strong class="text-zinc-400">Tab</strong> mở/thu khung câu hỏi
           </div>
         </div>
-        <div class="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 overflow-hidden">
-          <div id="quizProgressBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
-        </div>
-      </div>
 
-      <!-- Question Card -->
-      <div class="rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-5 sm:p-7 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="qTopicBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline text-zinc-600 dark:text-zinc-400"></span>
-            <span id="qStreakBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full border"></span>
-          </div>
-          <button type="button" id="flagQuestionBtn" onclick="toggleFlagCurrent()" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg border transition">
-            ⚑ Đánh dấu
-          </button>
-        </div>
+        <!-- Collapsed Toggle Button (default state: arrow pointing left) -->
+        <button type="button" id="navCollapsedBtn" onclick="toggleNavDrawer(true)" title="Mở danh sách câu hỏi [Tab]" class="fixed right-3 top-1/2 -translate-y-1/2 z-20 lg:static lg:translate-y-0 lg:sticky lg:top-20 w-10 h-14 rounded-2xl border border-zinc-300 dark:border-hairline bg-white/95 dark:bg-card/95 backdrop-blur hover:border-emerald-500 flex flex-col items-center justify-center gap-0.5 shadow-lg transition">
+          <span class="text-base font-extrabold text-emerald-500 leading-none">←</span>
+          <span id="navCollapsedCount" class="text-[9px] font-bold text-zinc-400">0/0</span>
+        </button>
 
-        <h2 id="qText" class="text-base sm:text-xl font-bold leading-relaxed"></h2>
-
-        <!-- Optional Hint -->
-        <div id="qHintBox" class="hidden rounded-xl p-3.5 text-xs sm:text-sm border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">
-          <strong>💡 Gợi ý:</strong> <span id="qHintText"></span>
-        </div>
-
-        <!-- Options -->
-        <div id="qOptionsContainer" class="space-y-2.5"></div>
-
-        <!-- Learn Mode Feedback Rationale -->
-        <div id="qLearnFeedback" class="hidden space-y-2.5 pt-2"></div>
-
-        <!-- Footer Controls -->
-        <div class="pt-4 border-t border-zinc-200 dark:border-hairline flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <button type="button" id="qPrevBtn" onclick="goPrevQuestion()" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2 disabled:opacity-40">
-              ← Trước
-            </button>
-            <button type="button" id="qHintBtn" onclick="toggleHint()" class="hidden px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-amber-500/40 text-amber-500 hover:bg-amber-500/10">
-              💡 Gợi ý (H)
+        <!-- Vertical Question Navigator Panel (hidden by default until Tab) -->
+        <aside id="navDrawerPanel" class="hidden fixed right-3 top-20 bottom-4 z-30 lg:static lg:z-auto w-44 sm:w-48 shrink-0 rounded-2xl border border-zinc-300 dark:border-hairline bg-white dark:bg-card p-3 flex flex-col shadow-2xl lg:shadow-none max-h-[calc(100vh-6rem)]">
+          <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-zinc-200 dark:border-hairline">
+            <div>
+              <div class="text-xs font-extrabold">Danh sách câu</div>
+              <div id="navDrawerStats" class="text-[10px] text-zinc-500">0/0 đã chọn</div>
+            </div>
+            <button type="button" onclick="toggleNavDrawer(false)" title="Thu gọn [Tab]" class="px-2 h-7 rounded-lg border border-zinc-300 dark:border-hairline text-xs font-extrabold hover:border-emerald-500">
+              →
             </button>
           </div>
-          <button type="button" id="qNextBtn" onclick="goNextQuestion()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black">
-            Câu tiếp theo →
-          </button>
-        </div>
-      </div>
-
-      <!-- Navigator Grid -->
-      <div class="rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-4">
-        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-zinc-500 mb-2.5">
-          <span>Điều hướng câu hỏi</span>
-          <span class="hidden sm:inline font-normal normal-case">Phím tắt: 1–4 / A–D chọn • H gợi ý • Enter câu tiếp</span>
-        </div>
-        <div id="quizNavGrid" class="flex flex-wrap gap-1.5"></div>
+          <div id="quizNavGrid" class="flex-1 overflow-y-auto grid grid-cols-3 gap-1.5 pr-0.5 content-start"></div>
+        </aside>
       </div>
     </section>
 
@@ -704,7 +725,7 @@
       title: '',
       sourceRawIds: [],
       isWrongReview: false,
-      questions: [], // [{ ...q, options: [{text,isCorrect,rationale}], userPick: null|idx, flagged: false, hintOpen: false, feedbackUpdated: false, masteryNote: '' }]
+      questions: [], // [{ ...q, options: [{text,isCorrect,rationale}], userPick: null|idx, confirmed: false, flagged: false, hintOpen: false, feedbackUpdated: false, masteryNote: '' }]
       currentIndex: 0,
       elapsedSec: 0,
       countdownSec: 0,
@@ -2547,6 +2568,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
         ...q,
         options: fisherYatesShuffle(q.options.map(o => ({ ...o }))),
         userPick: null,
+        confirmed: false,
         flagged: false,
         hintOpen: false,
         feedbackUpdated: false,
@@ -2578,6 +2600,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
         document.getElementById('flagQuestionBtn').classList.remove('hidden');
       }
 
+      toggleNavDrawer(false);
       startQuizTimer();
       renderQuizQuestion();
       showView('quizView');
@@ -2709,7 +2732,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       const optBox = document.getElementById('qOptionsContainer');
       optBox.innerHTML = '';
 
-      const reveal = session.mode === 'learn' && item.userPick !== null;
+      const reveal = session.mode === 'learn' && item.confirmed === true;
 
       item.options.forEach((opt, idx) => {
         const btn = document.createElement('button');
@@ -2796,25 +2819,60 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       }
 
       document.getElementById('qPrevBtn').disabled = session.currentIndex === 0;
-      document.getElementById('qNextBtn').textContent = session.currentIndex === total - 1
-        ? (session.mode === 'exam' ? 'Nộp bài ✓' : 'Hoàn thành ✓')
-        : 'Câu tiếp theo →';
+      const nextLabelEl = document.getElementById('qNextLabel');
+      if (session.mode === 'learn' && item.userPick !== null && !item.confirmed) {
+        nextLabelEl.textContent = 'Xác nhận đáp án';
+      } else {
+        nextLabelEl.textContent = session.currentIndex === total - 1
+          ? (session.mode === 'exam' ? 'Nộp bài ✓' : 'Hoàn thành ✓')
+          : 'Câu tiếp theo →';
+      }
 
       renderQuizNavGrid();
     }
 
+    let navDrawerOpen = false;
+
+    window.toggleNavDrawer = (forceState = null) => {
+      navDrawerOpen = typeof forceState === 'boolean' ? forceState : !navDrawerOpen;
+      const panel = document.getElementById('navDrawerPanel');
+      const btn = document.getElementById('navCollapsedBtn');
+      const mainCol = document.getElementById('quizMainColumn');
+      const row = document.getElementById('quizLayoutRow');
+      if (navDrawerOpen) {
+        panel.classList.remove('hidden');
+        btn.classList.add('hidden');
+        mainCol.className = 'w-full lg:flex-1 space-y-4 transition-all duration-200';
+        row.className = 'flex flex-col lg:flex-row items-start gap-4 transition-all duration-200';
+      } else {
+        panel.classList.add('hidden');
+        btn.classList.remove('hidden');
+        mainCol.className = 'w-full max-w-3xl mx-auto space-y-4 transition-all duration-200';
+        row.className = 'flex flex-col lg:flex-row items-start justify-center gap-4 transition-all duration-200';
+      }
+    };
+
     async function selectQuizOption(idx) {
       const item = session.questions[session.currentIndex];
-      if (session.mode === 'learn' && item.userPick !== null) return;
-
+      if (session.mode === 'learn' && item.confirmed) return;
       item.userPick = idx;
-      if (session.mode === 'learn' && !item.feedbackUpdated) {
-        item.feedbackUpdated = true;
-        const isCorrect = item.options[idx].isCorrect;
-        item.masteryNote = await applyMasteryUpdate(item.id, isCorrect);
-      }
       renderQuizQuestion();
     }
+
+    window.handleSpaceConfirmOrNext = async () => {
+      const item = session.questions[session.currentIndex];
+      if (session.mode === 'learn' && item.userPick !== null && !item.confirmed) {
+        item.confirmed = true;
+        if (!item.feedbackUpdated) {
+          item.feedbackUpdated = true;
+          const isCorrect = item.options[item.userPick].isCorrect;
+          item.masteryNote = await applyMasteryUpdate(item.id, isCorrect);
+        }
+        renderQuizQuestion();
+        return;
+      }
+      goNextQuestion();
+    };
 
     window.toggleHint = () => {
       const item = session.questions[session.currentIndex];
@@ -2848,25 +2906,32 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
     function renderQuizNavGrid() {
       const grid = document.getElementById('quizNavGrid');
       grid.innerHTML = '';
+      const total = session.questions.length;
+      const pickedCount = session.questions.filter(q => q.userPick !== null).length;
+      const statsEl = document.getElementById('navDrawerStats');
+      const collapsedCountEl = document.getElementById('navCollapsedCount');
+      if (statsEl) statsEl.textContent = `${pickedCount}/${total} đã chọn`;
+      if (collapsedCountEl) collapsedCountEl.textContent = `${pickedCount}/${total}`;
+
       session.questions.forEach((item, i) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.textContent = i + 1;
         b.onclick = () => { session.currentIndex = i; renderQuizQuestion(); };
 
-        let cls = 'w-8 h-8 rounded-lg text-xs font-bold border transition ';
-        if (session.mode === 'learn' && item.userPick !== null) {
+        let cls = 'h-9 rounded-lg text-xs font-extrabold border transition ';
+        if (session.mode === 'learn' && item.confirmed && item.userPick !== null) {
           cls += item.options[item.userPick].isCorrect
-            ? 'bg-emerald-500 text-black border-emerald-400'
-            : 'bg-rose-500 text-white border-rose-400';
+            ? 'bg-emerald-500 text-black border-emerald-400 brightness-110'
+            : 'bg-rose-500 text-white border-rose-400 brightness-110';
         } else if (item.flagged) {
-          cls += 'bg-amber-500/20 text-amber-400 border-amber-500';
+          cls += 'bg-amber-500/25 text-amber-300 border-amber-500';
         } else if (item.userPick !== null) {
-          cls += 'bg-sky-500/20 text-sky-400 border-sky-500/50';
+          cls += 'bg-sky-500/25 text-sky-300 border-sky-400 brightness-110';
         } else {
-          cls += 'bg-zinc-100 dark:bg-obsidian text-zinc-500 border-zinc-200 dark:border-hairline';
+          cls += 'bg-zinc-900/70 text-zinc-600 border-zinc-800 opacity-55';
         }
-        if (i === session.currentIndex) cls += ' ring-2 ring-white';
+        if (i === session.currentIndex) cls += ' ring-2 ring-emerald-400 opacity-100';
         b.className = cls;
         grid.appendChild(b);
       });
@@ -3107,6 +3172,16 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
 
       if (document.getElementById('quizView').classList.contains('hidden')) return;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        toggleNavDrawer();
+        return;
+      }
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+        handleSpaceConfirmOrNext();
+        return;
+      }
       const k = e.key.toLowerCase();
       if (['1', 'a'].includes(k)) selectQuizOption(0);
       else if (['2', 'b'].includes(k)) selectQuizOption(1);
@@ -3114,7 +3189,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       else if (['4', 'd'].includes(k)) selectQuizOption(3);
       else if (k === 'h') toggleHint();
       else if (k === 'f' && session.mode === 'exam') toggleFlagCurrent();
-      else if (e.key === 'Enter' || e.key === 'ArrowRight') goNextQuestion();
+      else if (e.key === 'ArrowRight') goNextQuestion();
       else if (e.key === 'ArrowLeft') goPrevQuestion();
     });
 
