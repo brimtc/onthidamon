@@ -2287,61 +2287,98 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
     };
 
     window.handleImportFileUpload = async (ev) => {
-      const file = ev.target.files?.[0];
+      const files = Array.from(ev.target.files || []);
       ev.target.value = '';
-      if (!file) return;
-      const ext = (file.name.split('.').pop() || '').toLowerCase();
-      try {
-        if (ext === 'xlsx' || ext === 'xls') {
-          if (typeof XLSX === 'undefined') return showToast('Không tải được thư viện đọc Excel (kiểm tra mạng Internet).');
-          const buf = await file.arrayBuffer();
-          const wb = XLSX.read(buf, { type: 'array' });
-          const targetSheetName = wb.SheetNames.find(n => !stripAccents(n).includes('huong dan')) || wb.SheetNames[0];
-          const ws = wb.Sheets[targetSheetName];
-          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-          const parsed = rowsToQuestionItems(rows);
-          pendingFileResult = { filename: file.name, ...parsed };
-          document.getElementById('importJsonTextarea').value = '';
-          updateImportFileBadge(`${file.name} (${parsed.items.length} câu)`);
-          previewImportJson();
-        } else if (ext === 'docx') {
-          if (typeof mammoth === 'undefined') return showToast('Không tải được thư viện đọc Word (kiểm tra mạng Internet).');
-          const buf = await file.arrayBuffer();
-          let parsed;
-          try {
-            const htmlRes = await mammoth.convertToHtml({ arrayBuffer: buf }, { styleMap: ['u => u', 'b => strong'] });
-            parsed = parseDocxHtml(htmlRes.value || '');
-          } catch {
-            const txtRes = await mammoth.extractRawText({ arrayBuffer: buf });
-            parsed = parsePlainTextInput(txtRes.value || '');
+      if (files.length === 0) return;
+
+      const combinedItems = [];
+      const combinedErrors = [];
+      const processedNames = [];
+
+      for (const file of files) {
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        try {
+          let parsed = null;
+          if (ext === 'xlsx' || ext === 'xls') {
+            if (typeof XLSX === 'undefined') {
+              combinedErrors.push(`${file.name}: Không tải được thư viện đọc Excel (kiểm tra mạng Internet).`);
+              continue;
+            }
+            const buf = await file.arrayBuffer();
+            const wb = XLSX.read(buf, { type: 'array' });
+            const targetSheetName = wb.SheetNames.find(n => !stripAccents(n).includes('huong dan')) || wb.SheetNames[0];
+            const ws = wb.Sheets[targetSheetName];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            parsed = rowsToQuestionItems(rows);
+          } else if (ext === 'docx') {
+            if (typeof mammoth === 'undefined') {
+              combinedErrors.push(`${file.name}: Không tải được thư viện đọc Word (kiểm tra mạng Internet).`);
+              continue;
+            }
+            const buf = await file.arrayBuffer();
+            try {
+              const htmlRes = await mammoth.convertToHtml({ arrayBuffer: buf }, { styleMap: ['u => u', 'b => strong'] });
+              parsed = parseDocxHtml(htmlRes.value || '');
+            } catch {
+              const txtRes = await mammoth.extractRawText({ arrayBuffer: buf });
+              parsed = parsePlainTextInput(txtRes.value || '');
+            }
+            if (parsed.items.length === 0 && parsed.errors.length === 0) {
+              parsed.errors.push('Không tìm thấy câu hỏi trắc nghiệm A/B/C/D trong file Word này.');
+            }
+          } else if (ext === 'csv') {
+            const text = await file.text();
+            parsed = rowsToQuestionItems(parseDelimitedText(text));
+          } else if (ext === 'json' || ext === 'txt' || ext === 'md') {
+            const text = await file.text();
+            parsed = parsePlainTextInput(text);
+          } else {
+            combinedErrors.push(`${file.name}: Định dạng .${ext} chưa được hỗ trợ.`);
+            continue;
           }
-          if (parsed.items.length === 0 && parsed.errors.length === 0) {
-            parsed.errors.push('Không tìm thấy câu hỏi trắc nghiệm A/B/C/D trong file Word này.');
+
+          if (parsed) {
+            combinedItems.push(...(parsed.items || []));
+            (parsed.errors || []).forEach(err => {
+              combinedErrors.push(files.length > 1 ? `[${file.name}] ${err}` : err);
+            });
+            processedNames.push(file.name);
           }
-          pendingFileResult = { filename: file.name, ...parsed };
-          document.getElementById('importJsonTextarea').value = '';
-          updateImportFileBadge(`${file.name} (${parsed.items.length} câu)`);
-          previewImportJson();
-        } else if (ext === 'csv') {
-          const text = await file.text();
-          const parsed = rowsToQuestionItems(parseDelimitedText(text));
-          pendingFileResult = { filename: file.name, ...parsed };
-          document.getElementById('importJsonTextarea').value = '';
-          updateImportFileBadge(`${file.name} (${parsed.items.length} câu)`);
-          previewImportJson();
-        } else if (ext === 'json' || ext === 'txt' || ext === 'md') {
-          const text = await file.text();
+        } catch (err) {
+          console.error(err);
+          combinedErrors.push(`${file.name}: Lỗi đọc file (${err?.message || 'không rõ nguyên nhân'}).`);
+        }
+      }
+
+      if (processedNames.length === 0 && combinedErrors.length > 0) {
+        showToast(combinedErrors[0]);
+        return;
+      }
+
+      // If user uploads a single text/json/md file, keep showing it in textarea as before
+      if (files.length === 1) {
+        const onlyExt = (files[0].name.split('.').pop() || '').toLowerCase();
+        if (onlyExt === 'json' || onlyExt === 'txt' || onlyExt === 'md') {
+          const text = await files[0].text();
           pendingFileResult = null;
           updateImportFileBadge('');
           document.getElementById('importJsonTextarea').value = text;
           previewImportJson();
-        } else {
-          showToast(`Định dạng .${ext} chưa được hỗ trợ.`);
+          return;
         }
-      } catch (err) {
-        console.error(err);
-        showToast(`Lỗi đọc file: ${err?.message || 'không rõ nguyên nhân'}`);
       }
+
+      pendingFileResult = {
+        filename: processedNames.length === 1 ? processedNames[0] : `${processedNames.length} file`,
+        items: combinedItems,
+        errors: combinedErrors
+      };
+      document.getElementById('importJsonTextarea').value = '';
+      const badgeLabel = processedNames.length === 1
+        ? `${processedNames[0]} (${combinedItems.length} câu)`
+        : `${processedNames.length} file (${combinedItems.length} câu): ${processedNames.join(', ')}`;
+      updateImportFileBadge(badgeLabel);
+      previewImportJson();
     };
 
     window.executeJsonImport = async () => {
