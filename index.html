@@ -1800,9 +1800,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       const optStartRe = /^(?:(\*|\[x\]|✓|✔)\s*)?([A-F])(\*?)\s*[\.\):]\s+/i;
       if (!optStartRe.test(text)) return [lineObj];
 
-      const splitRe = /(?:\t+|\s{2,})(?=(?:(\*|\[x\]|✓|✔)\s*)?[A-F]\*?\s*[\.\):]\s+)/gi;
-      const parts = text.split(splitRe).filter(p => typeof p === 'string' && p.trim().length > 0 && !/^(?:\*|\[x\]|✓|✔)$/.test(p.trim()));
-      // Re-split cleanly without capture group artifacts
+      // Split cleanly without capture group artifacts
       const cleanParts = text.split(/(?:\t+|\s{2,})(?=(?:\*|\[x\]|✓|✔)?\s*[A-F]\*?\s*[\.\):]\s+)/i)
         .map(s => s.trim())
         .filter(Boolean);
@@ -2658,6 +2656,21 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
     window.toggleMixQ = () => { mixQEnabled = !mixQEnabled; renderMixButtons(); };
     window.toggleMixA = () => { mixAEnabled = !mixAEnabled; renderMixButtons(); };
 
+    window.startWrongReview = (scope = 'all') => {
+      let sourcePool = state.questions;
+      let label = 'Ôn lại toàn bộ câu sai';
+      if (scope === 'subject' && activeSubjectId) {
+        const s = state.subjects.find(x => x.id === activeSubjectId);
+        sourcePool = state.questions.filter(q => q.subjectId === activeSubjectId);
+        label = `Ôn câu sai môn: ${s ? s.name : ''}`;
+      }
+      const wrongPool = getWrongQuestionsForPool(sourcePool);
+      if (wrongPool.length === 0) {
+        return showToast('Hiện không có câu nào trong danh sách câu sai!');
+      }
+      startSession(wrongPool, wrongPool.length, 'learn', label, 0, true);
+    };
+
     window.confirmStartQuiz = () => {
       const pool = state.questions.filter(q => setupTargetTopicIds.includes(q.topicId));
       const limit = Math.min(setupCount, pool.length);
@@ -2667,12 +2680,12 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
     };
 
     function startSession(rawPool, limit, mode, title, countdownMin, isWrongReview) {
-      // 1. Shuffle questions (Fisher-Yates)
-      const shuffledQs = fisherYatesShuffle(rawPool).slice(0, limit);
-      // 2. Shuffle options INSIDE every question (Fisher-Yates)
+      // 1. Shuffle questions only if mix Q is enabled
+      const shuffledQs = (mixQEnabled ? fisherYatesShuffle(rawPool) : [...rawPool]).slice(0, limit);
+      // 2. Shuffle options inside every question only if mix A is enabled
       const prepared = shuffledQs.map(q => ({
         ...q,
-        options: fisherYatesShuffle(q.options.map(o => ({ ...o }))),
+        options: mixAEnabled ? fisherYatesShuffle(q.options.map(o => ({ ...o }))) : q.options.map(o => ({ ...o })),
         userPick: null,
         confirmed: false,
         flagged: false,
@@ -2689,6 +2702,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
         questions: prepared,
         currentIndex: 0,
         elapsedSec: 0,
+        countdownMin: countdownMin > 0 ? countdownMin : 0,
         countdownSec: countdownMin > 0 ? countdownMin * 60 : 0,
         timerId: null
       };
@@ -2958,11 +2972,34 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
 
     let lastOptTap = { idx: -1, qIdx: -1, time: 0 };
 
+    function updateOptionSelectionUI(item) {
+      const optBox = document.getElementById('qOptionsContainer');
+      const buttons = optBox.querySelectorAll('button.option-card');
+      buttons.forEach((btn, i) => {
+        const badge = btn.querySelector('span');
+        if (item.userPick === i) {
+          btn.className = 'option-card w-full flex items-start gap-3 p-3.5 sm:p-4 rounded-xl border text-left text-sm sm:text-base font-medium border-sky-500 bg-sky-500/15 text-sky-900 dark:text-sky-200';
+          if (badge) badge.className = 'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 bg-sky-500 text-black';
+        } else {
+          btn.className = 'option-card w-full flex items-start gap-3 p-3.5 sm:p-4 rounded-xl border text-left text-sm sm:text-base font-medium border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian hover:border-zinc-400 dark:hover:border-zinc-600';
+          if (badge) badge.className = 'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 bg-zinc-200 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300';
+        }
+      });
+      const total = session.questions.length;
+      const answeredCount = session.questions.filter(q => q.userPick !== null).length;
+      document.getElementById('quizProgressBar').style.width = `${Math.round((answeredCount / total) * 100)}%`;
+      const nextLabelEl = document.getElementById('qNextLabel');
+      if (session.mode === 'learn' && item.userPick !== null && !item.confirmed) {
+        nextLabelEl.textContent = 'Xác nhận đáp án';
+      }
+      renderQuizNavGrid();
+    }
+
     async function handleOptionTap(idx) {
       const now = Date.now();
       const qIdx = session.currentIndex;
       const item = session.questions[qIdx];
-      const isDouble = (lastOptTap.idx === idx && lastOptTap.qIdx === qIdx && (now - lastOptTap.time) < 350);
+      const isDouble = (lastOptTap.idx === idx && lastOptTap.qIdx === qIdx && (now - lastOptTap.time) < 450);
       lastOptTap = { idx, qIdx, time: now };
 
       if (session.mode === 'learn') {
@@ -2979,17 +3016,16 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
           await handleSpaceConfirmOrNext();
           return;
         }
-        renderQuizQuestion();
+        updateOptionSelectionUI(item);
       } else {
         // Exam mode: single tap selects; double tap selects and jumps to next question
         item.userPick = idx;
         if (isDouble) {
           lastOptTap = { idx: -1, qIdx: -1, time: 0 };
-          renderQuizQuestion();
           goNextQuestion();
           return;
         }
-        renderQuizQuestion();
+        updateOptionSelectionUI(item);
       }
     }
 
@@ -3239,7 +3275,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
     window.retrySameSetShuffled = () => {
       const pool = state.questions.filter(q => session.sourceRawIds.includes(q.id));
       if (pool.length === 0) return;
-      startSession(pool, session.questions.length, session.mode, session.title, 0, session.isWrongReview);
+      startSession(pool, session.questions.length, session.mode, session.title, session.mode === 'exam' ? (session.countdownMin || 0) : 0, session.isWrongReview);
     };
 
     // =========================================================================
