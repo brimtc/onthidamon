@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ôn Thi Đa Môn — Trắc Nghiệm Xáo Trộn & Đồng Bộ Cloud</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -72,7 +74,7 @@
           <span class="hidden sm:inline">🕒 Lịch sử</span>
         </button>
 
-        <button type="button" onclick="openImportModal()" title="Nạp nhanh JSON / Sao lưu" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+        <button type="button" onclick="openImportModal()" title="Nạp câu hỏi (Excel / Word / CSV / TXT / JSON)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
           + JSON
         </button>
 
@@ -126,7 +128,7 @@
             + Tạo môn học
           </button>
           <button type="button" onclick="openImportModal()" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold border border-zinc-300 dark:border-hairline bg-zinc-100 dark:bg-card2 hover:bg-zinc-200 dark:hover:bg-zinc-800">
-            📥 Nạp câu hỏi JSON
+            📥 Nạp câu hỏi (Excel / Word / JSON)
           </button>
           <button type="button" id="homeWrongReviewBtn" onclick="startWrongReview('all')" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-40 disabled:cursor-not-allowed">
             🔥 Ôn lại câu sai (<span id="homeWrongBadge">0</span>)
@@ -159,8 +161,8 @@
           </div>
           <button type="button" onclick="openImportModal()" class="p-4 rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian hover:border-amber-500 transition">
             <div class="text-xs font-extrabold text-amber-500 mb-1">BƯỚC 3</div>
-            <div class="text-sm font-bold">Nạp câu hỏi JSON</div>
-            <div class="text-[11px] text-zinc-500 mt-0.5">Dán trực tiếp JSON từ chat hoặc tải file</div>
+            <div class="text-sm font-bold">Nạp câu hỏi</div>
+            <div class="text-[11px] text-zinc-500 mt-0.5">Chọn Excel, Word, TXT, JSON hoặc dán trực tiếp</div>
           </button>
         </div>
       </div>
@@ -186,18 +188,18 @@
             <p id="subjectMetaText" class="text-xs sm:text-sm text-zinc-500 mt-0.5"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="openRenameSubjectModal(activeSubjectId)" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">Đổi tên</button>
-            <button type="button" onclick="exportSubjectJSON(activeSubjectId)" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">⬇ Xuất JSON môn</button>
-            <button type="button" onclick="confirmDeleteSubject(activeSubjectId)" class="px-3 py-2 rounded-xl text-xs font-semibold border border-rose-500/40 text-rose-500 hover:bg-rose-500/10">Xóa môn</button>
+            <button type="button" onclick="openRenameSubjectModal()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">Đổi tên</button>
+            <button type="button" onclick="exportSubjectJSON()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">⬇ Xuất JSON môn</button>
+            <button type="button" onclick="confirmDeleteSubject()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-rose-500/40 text-rose-500 hover:bg-rose-500/10">Xóa môn</button>
           </div>
         </div>
 
         <div class="pt-3 border-t border-zinc-200 dark:border-hairline flex flex-wrap items-center gap-2">
-          <button type="button" onclick="openCreateTopicModal(activeSubjectId)" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-black">
+          <button type="button" onclick="openCreateTopicModal()" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-black">
             + Tạo mục / chủ đề
           </button>
-          <button type="button" onclick="openImportModal(activeSubjectId)" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold border border-zinc-300 dark:border-hairline bg-zinc-100 dark:bg-card2 hover:bg-zinc-200 dark:hover:bg-zinc-800">
-            📥 Nạp JSON vào môn này
+          <button type="button" onclick="openImportModal('__current__')" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold border border-zinc-300 dark:border-hairline bg-zinc-100 dark:bg-card2 hover:bg-zinc-200 dark:hover:bg-zinc-800">
+            📥 Nạp câu hỏi vào môn này
           </button>
           <button type="button" id="subjectWrongReviewBtn" onclick="startWrongReview('subject')" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-40">
             🔥 Ôn câu sai môn này (<span id="subjectWrongBadge">0</span>)
@@ -223,7 +225,7 @@
       <div id="topicsEmptyState" class="hidden rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-white dark:bg-card p-8 text-center space-y-3">
         <div class="text-base font-bold">Môn học này chưa có mục / chủ đề nào</div>
         <p class="text-xs sm:text-sm text-zinc-500">Tạo mục mới (VD: Tiệt trùng & Khử trùng) rồi nạp JSON câu hỏi vào.</p>
-        <button type="button" onclick="openCreateTopicModal(activeSubjectId)" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 text-black">+ Tạo mục đầu tiên</button>
+        <button type="button" onclick="openCreateTopicModal()" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 text-black">+ Tạo mục đầu tiên</button>
       </div>
 
       <!-- Topics List -->
@@ -233,7 +235,7 @@
     <!-- ======== VIEW 3: TOPIC QUESTIONS MANAGER ======== -->
     <section id="topicManagerView" class="hidden fade-in space-y-4">
       <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-        <button type="button" onclick="openSubject(activeSubjectId)" class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-hairline bg-white dark:bg-card hover:bg-zinc-100 dark:hover:bg-card2 font-semibold">
+        <button type="button" onclick="openSubject()" class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-hairline bg-white dark:bg-card hover:bg-zinc-100 dark:hover:bg-card2 font-semibold">
           ← Quay lại môn học
         </button>
         <span class="text-zinc-500">/</span>
@@ -247,9 +249,9 @@
             <p id="managerMeta" class="text-xs text-zinc-500"></p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="openImportModal(activeSubjectId, activeTopicId)" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-black">+ Nạp JSON</button>
-            <button type="button" onclick="exportTopicJSON(activeTopicId)" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline">⬇ Xuất JSON</button>
-            <button type="button" onclick="openQuizSetup([activeTopicId], 'topic')" class="px-3 py-2 rounded-xl text-xs font-bold bg-sky-500 text-black">▶ Ôn lẻ mục này</button>
+            <button type="button" onclick="openImportModal('__current__', '__current__')" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-black">+ Nạp đề</button>
+            <button type="button" onclick="exportTopicJSON()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline">⬇ Xuất JSON</button>
+            <button type="button" onclick="openQuizSetup('__current_topic__', 'topic')" class="px-3 py-2 rounded-xl text-xs font-bold bg-sky-500 text-black">▶ Ôn lẻ mục này</button>
           </div>
         </div>
 
@@ -442,12 +444,15 @@
     </div>
   </div>
 
-  <!-- 2. IMPORT JSON MODAL -->
+  <!-- 2. IMPORT MULTI-FORMAT MODAL (EXCEL / CSV / WORD / TEXT / JSON) -->
   <div id="importModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-2xl rounded-2xl border border-zinc-300 dark:border-hairline bg-white dark:bg-card p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto fade-in">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-extrabold">Nạp nhanh câu hỏi (JSON)</h3>
-        <button type="button" onclick="closeModal('importModal')" class="w-8 h-8 rounded-lg border border-zinc-300 dark:border-hairline font-bold">×</button>
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-extrabold">Nạp câu hỏi (Excel / Word / Văn bản / JSON)</h3>
+          <p class="text-[11px] text-zinc-500 mt-0.5">Hỗ trợ tải file .xlsx, .csv, .docx, .txt, .json hoặc dán trực tiếp bảng Excel / văn bản câu hỏi.</p>
+        </div>
+        <button type="button" onclick="closeModal('importModal')" class="w-8 h-8 shrink-0 rounded-lg border border-zinc-300 dark:border-hairline font-bold">×</button>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -457,19 +462,21 @@
           <input id="importNewSubjectInput" type="text" placeholder="Hoặc nhập tên môn học mới..." class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-100 dark:bg-obsidian border border-zinc-300 dark:border-hairline mt-1" />
         </div>
         <div class="space-y-1">
-          <label class="text-xs font-bold text-zinc-500">Chọn Mục / Chủ đề</label>
-          <select id="importTopicSelect" class="w-full px-3 py-2 rounded-xl text-sm bg-zinc-100 dark:bg-obsidian border border-zinc-300 dark:border-hairline"></select>
-          <input id="importNewTopicInput" type="text" placeholder="Hoặc nhập tên mục mới..." class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-100 dark:bg-obsidian border border-zinc-300 dark:border-hairline mt-1" />
+          <label class="text-xs font-bold text-zinc-500">Chọn Mục / Chủ đề (để trống nếu file tự chia)</label>
+          <select id="importTopicSelect" onchange="previewImportJson()" class="w-full px-3 py-2 rounded-xl text-sm bg-zinc-100 dark:bg-obsidian border border-zinc-300 dark:border-hairline"></select>
+          <input id="importNewTopicInput" type="text" oninput="previewImportJson()" placeholder="Hoặc nhập tên mục mới..." class="w-full px-3 py-2 rounded-xl text-xs bg-zinc-100 dark:bg-obsidian border border-zinc-300 dark:border-hairline mt-1" />
         </div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="copyJsonTemplate()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500/15 text-sky-500 border border-sky-500/30 hover:bg-sky-500/25">📋 Sao chép mẫu JSON</button>
-          <label class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-hairline cursor-pointer hover:bg-zinc-100 dark:hover:bg-card2">
-            📁 Chọn file .json
-            <input type="file" accept=".json,application/json" onchange="handleJsonFileUpload(event)" class="hidden" />
+          <label class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 cursor-pointer hover:bg-emerald-500/25">
+            📁 Chọn file (.xlsx / .csv / .docx / .txt / .json)
+            <input type="file" accept=".xlsx,.xls,.csv,.docx,.txt,.md,.json,application/json,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onchange="handleImportFileUpload(event)" class="hidden" />
           </label>
+          <button type="button" onclick="downloadExcelTemplate()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500/15 text-sky-500 border border-sky-500/30 hover:bg-sky-500/25">⬇ Mẫu Excel</button>
+          <button type="button" onclick="copyTextTemplate()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">📋 Mẫu Word/Text</button>
+          <button type="button" onclick="copyJsonTemplate()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">📋 Mẫu JSON</button>
         </div>
         <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
           <input id="skipDuplicatesToggle" type="checkbox" checked onchange="previewImportJson()" class="w-4 h-4 accent-emerald-500" />
@@ -477,7 +484,21 @@
         </label>
       </div>
 
-      <textarea id="importJsonTextarea" rows="8" oninput="previewImportJson()" placeholder='Dán mảng JSON câu hỏi (có thể dán nguyên ```json ... ``` từ chat, app tự lọc sạch dấu)...' class="w-full p-3 rounded-xl text-xs font-mono bg-zinc-100 dark:bg-obsidian border border-zinc-300 dark:border-hairline focus:outline-none focus:border-emerald-500"></textarea>
+      <details class="rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian px-3 py-2 text-[11px] text-zinc-600 dark:text-zinc-400">
+        <summary class="cursor-pointer font-bold text-zinc-700 dark:text-zinc-300 select-none">💡 Xem nhanh quy ước nhận diện Word / Text / Excel</summary>
+        <div class="mt-2 space-y-1.5 leading-relaxed">
+          <div><strong class="text-emerald-500">Excel / CSV / Dán từ Excel:</strong> Cột <code>Câu hỏi</code>, <code>A</code>, <code>B</code>, (<code>C</code>–<code>F</code>), <code>Đáp án đúng</code> (ghi A–D, 1–4, nguyên văn đáp án, hoặc đánh <code>*</code> trước đáp án). Tuỳ chọn: <code>Chủ đề</code>, <code>Gợi ý</code>, <code>Giải thích đúng</code>, <code>Giải thích A</code>–<code>D</code>.</div>
+          <div><strong class="text-sky-500">Word (.docx) / Văn bản:</strong> Mỗi câu bắt đầu bằng <code>Câu 1: ...</code> (hoặc <code>1. ...</code>); đáp án <code>A.</code> <code>B.</code> <code>C.</code> <code>D.</code> (mỗi đáp án 1 dòng hoặc chung 1 dòng cách bởi Tab / ≥2 khoảng trắng).</div>
+          <div><strong class="text-amber-500">Cách đánh dấu đáp án đúng trong Word:</strong> (1) Dấu <code>*</code> đầu dòng (<code>*A.</code>), (2) Ghi dòng <code>Đáp án: A</code> dưới câu hỏi, (3) <strong>In đậm</strong> hoặc <u>gạch chân</u> duy nhất 1 đáp án đúng, hoặc (4) Bảng/mục <code>ĐÁP ÁN</code> ở cuối file (VD: <code>1. A  2. C  3. B</code>). Có thể thêm <code>Chủ đề: ...</code>, <code>Gợi ý: ...</code>, <code>Giải thích: ...</code>.</div>
+        </div>
+      </details>
+
+      <div id="importFileBadge" class="hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold border border-sky-500/30 bg-sky-500/10 text-sky-400">
+        <span id="importFileBadgeText" class="truncate"></span>
+        <button type="button" onclick="clearPendingImportFile()" class="px-2 py-0.5 rounded-lg border border-sky-500/30 hover:bg-sky-500/20 text-[11px] shrink-0">Bỏ file</button>
+      </div>
+
+      <textarea id="importJsonTextarea" rows="8" oninput="onImportTextareaInput()" placeholder="Hoặc dán trực tiếp vào đây:&#10;• Văn bản Word (Câu 1: ... / A. ... / *B. ... hoặc Đáp án: B)&#10;• Bảng copy từ Excel / Google Sheets (cột cách bằng Tab)&#10;• Mảng JSON (tự lọc bỏ dấu ```json ... ```)" class="w-full p-3 rounded-xl text-xs font-mono bg-zinc-100 dark:bg-obsidian border border-zinc-300 dark:border-hairline focus:outline-none focus:border-emerald-500"></textarea>
 
       <div id="importPreviewBox" class="hidden rounded-xl p-3 text-xs font-semibold border"></div>
 
@@ -640,7 +661,7 @@
     let session = {
       mode: 'learn',
       title: '',
-      sourceTopicIds: [],
+      sourceRawIds: [],
       isWrongReview: false,
       questions: [], // [{ ...q, options: [{text,isCorrect,rationale}], userPick: null|idx, flagged: false, hintOpen: false, feedbackUpdated: false, masteryNote: '' }]
       currentIndex: 0,
@@ -1083,7 +1104,7 @@
           </div>
           <div class="flex items-center gap-2 pt-3 border-t border-zinc-200 dark:border-hairline">
             <button type="button" onclick="openSubject('${s.id}')" class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black">Mở môn học</button>
-            <button type="button" onclick="openImportModal('${s.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">+ JSON</button>
+            <button type="button" onclick="openImportModal('${s.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">+ Đề</button>
             <button type="button" onclick="openRenameSubjectModal('${s.id}')" class="px-2.5 py-2 rounded-xl text-xs border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2" title="Đổi tên">✎</button>
           </div>
         `;
@@ -1110,6 +1131,7 @@
     };
 
     window.openRenameSubjectModal = (id) => {
+      id = id || activeSubjectId;
       const s = state.subjects.find(x => x.id === id);
       if (!s) return;
       openDialog({
@@ -1129,6 +1151,7 @@
     };
 
     window.confirmDeleteSubject = (id) => {
+      id = id || activeSubjectId;
       const s = state.subjects.find(x => x.id === id);
       if (!s) return;
       openDialog({
@@ -1154,6 +1177,8 @@
     };
 
     window.openSubject = (subjectId) => {
+      subjectId = subjectId || activeSubjectId;
+      if (!subjectId) return navigateHome();
       activeSubjectId = subjectId;
       activeTopicId = null;
       selectedTopicIds = new Set();
@@ -1213,7 +1238,7 @@
             <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
               <button type="button" onclick="openQuizSetup(['${t.id}'], 'topic')" ${tQs.length === 0 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black disabled:opacity-40">Ôn lẻ</button>
               <button type="button" onclick="openTopicManager('${t.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">Quản lý</button>
-              <button type="button" onclick="openImportModal('${s.id}', '${t.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">Nạp JSON</button>
+              <button type="button" onclick="openImportModal('${s.id}', '${t.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">Nạp đề</button>
               <button type="button" onclick="exportTopicJSON('${t.id}')" class="px-2.5 py-2 rounded-xl text-xs border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2" title="Xuất JSON">⬇</button>
               <button type="button" onclick="confirmDeleteTopic('${t.id}')" class="px-2.5 py-2 rounded-xl text-xs border border-rose-500/40 text-rose-500 hover:bg-rose-500/10" title="Xóa mục">🗑</button>
             </div>
@@ -1248,6 +1273,8 @@
     };
 
     window.openCreateTopicModal = (subjectId) => {
+      subjectId = subjectId || activeSubjectId;
+      if (!subjectId) return showToast('Vui lòng chọn môn học trước.');
       openDialog({
         title: 'Tạo mục / chủ đề mới',
         message: 'VD: Tiệt trùng & Khử trùng, Nhiễm trùng bệnh viện, Vacxin...',
@@ -1407,10 +1434,11 @@
     };
 
     // =========================================================================
-    // 7. JSON IMPORT, MARKDOWN FENCE STRIPPING, VALIDATION & DUPLICATE CHECK
+    // 7. MULTI-FORMAT IMPORT (EXCEL / CSV / TSV / WORD .DOCX / TEXT / JSON)
     // =========================================================================
     const SAMPLE_JSON_TEMPLATE = `[
   {
+    "topic": "Tiệt trùng & khử trùng",
     "question": "Tiệt trùng bằng lò hấp ở nhiệt độ 134°C cần duy trì trong bao lâu?",
     "hint": "Nhiệt độ càng cao thì thời gian hấp càng ngắn.",
     "options": [
@@ -1422,7 +1450,66 @@
   }
 ]`;
 
+    const SAMPLE_TEXT_TEMPLATE = `Chủ đề: Tiệt trùng & khử trùng
+
+Câu 1: Tiệt trùng bằng lò hấp ở nhiệt độ 134°C cần duy trì trong bao lâu?
+*A. 15 phút
+B. 30 phút
+C. 60 phút
+D. 15 giây
+Gợi ý: Nhiệt độ càng cao thì thời gian hấp càng ngắn.
+Giải thích: Ở 134°C áp suất cao chỉ cần 15 phút; 30 phút là mức 120°C.
+
+Câu 2: Phương pháp tiệt trùng bằng khí nóng khô (tủ sấy) tiêu chuẩn được duy trì ở nhiệt độ và thời gian nào?
+A. 120°C trong 30 phút
+B. 170–180°C trong 1 giờ
+C. 72°C trong 15 giây
+D. 80–100°C trong vài phút
+Đáp án: B
+Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1 giờ.`;
+
+    let pendingFileResult = null; // { filename, items, errors }
+
+    function stripAccents(str) {
+      return String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'D')
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, ' ');
+    }
+
+    function updateImportFileBadge(filename = '') {
+      const badge = document.getElementById('importFileBadge');
+      const txt = document.getElementById('importFileBadgeText');
+      if (!filename) {
+        badge.classList.add('hidden');
+        txt.textContent = '';
+      } else {
+        badge.classList.remove('hidden');
+        txt.textContent = `📎 Đang nạp từ file: ${filename}`;
+      }
+    }
+
+    window.clearPendingImportFile = () => {
+      pendingFileResult = null;
+      updateImportFileBadge('');
+      previewImportJson();
+    };
+
+    window.onImportTextareaInput = () => {
+      if (pendingFileResult) {
+        pendingFileResult = null;
+        updateImportFileBadge('');
+      }
+      previewImportJson();
+    };
+
     window.copyJsonTemplate = async () => {
+      pendingFileResult = null;
+      updateImportFileBadge('');
       try {
         await navigator.clipboard.writeText(SAMPLE_JSON_TEMPLATE);
         showToast('Đã sao chép mẫu JSON!');
@@ -1434,7 +1521,53 @@
       }
     };
 
+    window.copyTextTemplate = async () => {
+      pendingFileResult = null;
+      updateImportFileBadge('');
+      try {
+        await navigator.clipboard.writeText(SAMPLE_TEXT_TEMPLATE);
+        showToast('Đã sao chép mẫu Word/Text!');
+      } catch {
+        const ta = document.getElementById('importJsonTextarea');
+        ta.value = SAMPLE_TEXT_TEMPLATE;
+        previewImportJson();
+        showToast('Đã dán mẫu Word/Text vào ô nhập!');
+      }
+    };
+
+    window.downloadExcelTemplate = () => {
+      if (typeof XLSX === 'undefined') {
+        return showToast('Không tải được thư viện Excel (kiểm tra mạng Internet).');
+      }
+      const rows = [
+        ['Chủ đề', 'Câu hỏi', 'A', 'B', 'C', 'D', 'Đáp án đúng', 'Gợi ý', 'Giải thích đúng', 'Giải thích A', 'Giải thích B', 'Giải thích C', 'Giải thích D'],
+        ['Tiệt trùng & khử trùng', 'Tiệt trùng bằng lò hấp ở nhiệt độ 134°C cần duy trì trong bao lâu?', '15 phút', '30 phút', '60 phút', '15 giây', 'A', 'Nhiệt độ càng cao thì thời gian hấp càng ngắn.', 'Đúng: ở 134°C áp suất cao chỉ cần 15 phút.', 'Đúng: ở 134°C chỉ cần 15 phút.', 'Sai: 30 phút là mức 120°C.', 'Sai: 1 giờ là tủ sấy 170–180°C.', 'Sai: 15 giây là Pasteur hóa sữa 72°C.'],
+        ['Nhiễm trùng bệnh viện', 'Bệnh nhân được xác định mắc nhiễm trùng bệnh viện khi bệnh xuất hiện sau thời gian vào viện là bao lâu?', 'Sau 12 giờ', 'Sau 24 giờ', 'Sau 48 giờ', 'Sau 7 ngày', 'C', 'Tương đương đúng 2 ngày sau khi nhập viện.', 'Đúng: mốc chuẩn là sau 48 giờ vào viện.', 'Sai: quá sớm.', 'Sai: đề cương quy định 48 giờ.', 'Đúng: sau 48 giờ kể từ khi nhập viện.', 'Sai: quá dài.']
+      ];
+      const guide = [
+        ['HƯỚNG DẪN NHẬP CÂU HỎI EXCEL'],
+        ['Cột bắt buộc', 'Câu hỏi, A, B, Đáp án đúng (nên điền đủ A–D).'],
+        ['Cột tùy chọn', 'Chủ đề, Gợi ý, Giải thích đúng, Giải thích A–D (hoặc tự thêm cột E, F).'],
+        ['Cột Đáp án đúng', 'Ghi A–F, hoặc 1–6, hoặc nguyên văn đáp án đúng, hoặc bỏ trống và đánh dấu * trước đáp án đúng (VD: *15 phút).'],
+        ['Cột Chủ đề', 'Nếu không chọn sẵn Mục/Chủ đề trên web, hệ thống tự tách và tạo mục theo cột Chủ đề.']
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [
+        { wch: 24 }, { wch: 48 }, { wch: 20 }, { wch: 20 }, { wch: 20 }, { wch: 20 },
+        { wch: 13 }, { wch: 30 }, { wch: 36 }, { wch: 28 }, { wch: 28 }, { wch: 28 }, { wch: 28 }
+      ];
+      const wsGuide = XLSX.utils.aoa_to_sheet(guide);
+      wsGuide['!cols'] = [{ wch: 22 }, { wch: 76 }];
+      XLSX.utils.book_append_sheet(wb, ws, 'Câu hỏi');
+      XLSX.utils.book_append_sheet(wb, wsGuide, 'Hướng dẫn');
+      XLSX.writeFile(wb, 'mau_nhap_cau_hoi.xlsx');
+      showToast('Đã tải file mẫu Excel!');
+    };
+
     window.openImportModal = (preSubjectId = '', preTopicId = '') => {
+      if (preSubjectId === '__current__') preSubjectId = activeSubjectId || '';
+      if (preTopicId === '__current__') preTopicId = activeTopicId || '';
       const sSel = document.getElementById('importSubjectSelect');
       sSel.innerHTML = '<option value="">-- Tạo môn học mới bên dưới --</option>';
       state.subjects.forEach(s => {
@@ -1447,6 +1580,8 @@
       document.getElementById('importNewSubjectInput').value = '';
       document.getElementById('importNewTopicInput').value = '';
       document.getElementById('importPreviewBox').classList.add('hidden');
+      pendingFileResult = null;
+      updateImportFileBadge('');
       onImportSubjectChange(preTopicId);
       openModal('importModal');
     };
@@ -1454,7 +1589,7 @@
     window.onImportSubjectChange = (preTopicId = '') => {
       const sid = document.getElementById('importSubjectSelect').value;
       const tSel = document.getElementById('importTopicSelect');
-      tSel.innerHTML = '<option value="">-- Tạo mục mới bên dưới --</option>';
+      tSel.innerHTML = '<option value="">-- Tự tạo theo file / Nhập tên mục mới bên dưới --</option>';
       state.topics.filter(t => t.subjectId === sid).forEach(t => {
         const opt = document.createElement('option');
         opt.value = t.id;
@@ -1473,153 +1608,816 @@
       return txt;
     }
 
-    function parseAndValidateJsonInput() {
-      const raw = document.getElementById('importJsonTextarea').value.trim();
-      if (!raw) return { valid: [], errors: [], duplicates: 0, empty: true };
-      const cleaned = stripMarkdownFences(raw);
-      let arr;
-      try {
-        arr = JSON.parse(cleaned);
-      } catch (e) {
-        return { valid: [], errors: [`Lỗi cú pháp JSON: ${e.message}`], duplicates: 0 };
+    // ---- Shared CSV / TSV parser ----
+    function parseDelimitedText(raw, forcedDelim = null) {
+      const cleaned = raw.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const firstLine = cleaned.split('\n').find(l => l.trim().length > 0) || '';
+      let delim = forcedDelim;
+      if (!delim) {
+        if (firstLine.includes('\t')) delim = '\t';
+        else if ((firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length) delim = ';';
+        else delim = ',';
       }
-      if (!Array.isArray(arr)) {
-        return { valid: [], errors: ['Dữ liệu phải là một mảng JSON bắt đầu bằng [ và kết thúc bằng ].'], duplicates: 0 };
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      for (let i = 0; i < cleaned.length; i++) {
+        const ch = cleaned[i];
+        const next = cleaned[i + 1];
+        if (ch === '"') {
+          if (inQuotes && next === '"') { field += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === delim && !inQuotes) {
+          row.push(field);
+          field = '';
+        } else if (ch === '\n' && !inQuotes) {
+          row.push(field);
+          rows.push(row);
+          row = [];
+          field = '';
+        } else {
+          field += ch;
+        }
+      }
+      row.push(field);
+      rows.push(row);
+      return rows.filter(r => r.some(c => String(c ?? '').trim() !== ''));
+    }
+
+    function detectTableColumns(headerRow) {
+      const cols = { topic: -1, question: -1, answer: -1, hint: -1, rationale: -1, options: {}, optRationales: {} };
+      const letters = ['a', 'b', 'c', 'd', 'e', 'f'];
+      headerRow.forEach((cell, idx) => {
+        const h = stripAccents(cell).replace(/[:*]/g, '').trim();
+        if (!h) return;
+        if (cols.topic === -1 && /^(chu de|muc|bai|chuong|topic|chapter|phan)$/.test(h)) cols.topic = idx;
+        else if (cols.question === -1 && /(cau hoi|noi dung cau|question|de bai)/.test(h)) cols.question = idx;
+        else if (cols.answer === -1 && /(dap an dung|dap an|correct|answer|^da$|^key$)/.test(h)) cols.answer = idx;
+        else if (cols.hint === -1 && /(goi y|hint)/.test(h)) cols.hint = idx;
+        else if (cols.rationale === -1 && /^(giai thich dung|giai thich chung|giai thich|rationale|explanation|gt)$/.test(h)) cols.rationale = idx;
+        else {
+          const ratM = h.match(/^(?:giai thich|gt|rationale|exp)\s*(?:dap an\s*)?([a-f])$/);
+          if (ratM) {
+            cols.optRationales[ratM[1]] = idx;
+          } else {
+            const optM = h.match(/^(?:dap an\s*|lua chon\s*|phuong an\s*|option\s*)?([a-f])$/);
+            if (optM && letters.includes(optM[1])) cols.options[optM[1]] = idx;
+          }
+        }
+      });
+      return cols;
+    }
+
+    function rowsToQuestionItems(rows) {
+      if (!rows || rows.length < 2) return { items: [], errors: ['Bảng dữ liệu phải có ít nhất 1 dòng tiêu đề và 1 dòng câu hỏi.'] };
+      const letters = ['a', 'b', 'c', 'd', 'e', 'f'];
+      let headerIdx = -1;
+      let cols = null;
+      for (let i = 0; i < Math.min(rows.length, 6); i++) {
+        const c = detectTableColumns(rows[i]);
+        if (c.question !== -1 && Object.keys(c.options).length >= 2) {
+          headerIdx = i;
+          cols = c;
+          break;
+        }
+      }
+      if (headerIdx === -1) {
+        return { items: [], errors: ['Không tìm thấy dòng tiêu đề hợp lệ (cần tối thiểu cột "Câu hỏi", "A", "B").'] };
       }
 
-      const topicId = document.getElementById('importTopicSelect').value;
-      const existingNorms = new Set(
-        topicId ? state.questions.filter(q => q.topicId === topicId).map(q => normalizeText(q.question)) : []
-      );
-      const seenInBatch = new Set();
-
-      const valid = [];
+      const items = [];
       const errors = [];
-      let duplicates = 0;
+      const optLetters = letters.filter(l => cols.options[l] !== undefined);
 
-      arr.forEach((item, idx) => {
-        const num = idx + 1;
-        if (!item || typeof item !== 'object') {
-          errors.push(`Câu ${num}: Không phải đối tượng JSON hợp lệ.`);
+      for (let r = headerIdx + 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || row.every(c => String(c ?? '').trim() === '')) continue;
+        const qText = String(row[cols.question] ?? '').trim();
+        if (!qText) continue;
+
+        const topic = cols.topic !== -1 ? String(row[cols.topic] ?? '').trim() : '';
+        const hint = cols.hint !== -1 ? String(row[cols.hint] ?? '').trim() : '';
+        const generalRat = cols.rationale !== -1 ? String(row[cols.rationale] ?? '').trim() : '';
+        const rawAns = cols.answer !== -1 ? String(row[cols.answer] ?? '').trim() : '';
+
+        const options = [];
+        let markerCorrectIdx = -1;
+        optLetters.forEach(l => {
+          let txt = String(row[cols.options[l]] ?? '').trim();
+          if (!txt) return;
+          let isMarked = false;
+          if (/^(\*|\[x\]|✓|✔)\s*/i.test(txt)) {
+            isMarked = true;
+            txt = txt.replace(/^(\*|\[x\]|✓|✔)\s*/i, '').trim();
+          } else if (/\s*(\((?:đúng|dung|correct)\)|\[x\]|✓|✔)\s*$/i.test(txt)) {
+            isMarked = true;
+            txt = txt.replace(/\s*(\((?:đúng|dung|correct)\)|\[x\]|✓|✔)\s*$/i, '').trim();
+          }
+          const oRat = cols.optRationales[l] !== undefined ? String(row[cols.optRationales[l]] ?? '').trim() : '';
+          if (isMarked && markerCorrectIdx === -1) markerCorrectIdx = options.length;
+          options.push({ letter: l, text: txt, isCorrect: false, rationale: oRat });
+        });
+
+        if (options.length < 2) {
+          errors.push(`Dòng ${r + 1}: "${qText.slice(0, 40)}..." cần ít nhất 2 đáp án.`);
+          continue;
+        }
+
+        let correctIdx = -1;
+        if (rawAns) {
+          const ansNorm = stripAccents(rawAns);
+          const letterMatch = ansNorm.match(/^(?:dap an\s*)?([a-f])[\.\)\s]*$/);
+          const numMatch = ansNorm.match(/^(?:dap an\s*)?([1-6])[\.\)\s]*$/);
+          if (letterMatch) {
+            correctIdx = options.findIndex(o => o.letter === letterMatch[1]);
+          } else if (numMatch) {
+            const ni = parseInt(numMatch[1], 10) - 1;
+            if (ni >= 0 && ni < options.length) correctIdx = ni;
+          } else {
+            correctIdx = options.findIndex(o => stripAccents(o.text) === ansNorm || normalizeText(o.text) === normalizeText(rawAns));
+          }
+        } else if (markerCorrectIdx !== -1) {
+          correctIdx = markerCorrectIdx;
+        }
+
+        if (correctIdx === -1) {
+          errors.push(`Dòng ${r + 1}: Chưa xác định được đáp án đúng ("${rawAns || 'trống'}").`);
+          continue;
+        }
+
+        options[correctIdx].isCorrect = true;
+        if (!options[correctIdx].rationale && generalRat) {
+          options[correctIdx].rationale = generalRat;
+        }
+        items.push({
+          topic,
+          question: qText,
+          hint,
+          options: options.map(({ text, isCorrect, rationale }) => ({ text, isCorrect, rationale }))
+        });
+      }
+      return { items, errors };
+    }
+
+    // ---- Answer-key parser for end-of-document keys ("1. A  2. C" or tables) ----
+    function extractAnswerKeyPairs(str, map) {
+      const pairRe = /(?:^|[\s,;\|])(?:câu\s*)?(\d{1,4})\s*[\.\:\-\)\s]+\s*([A-F])(?=$|[\s,;\|])/gi;
+      let matched = 0;
+      let m;
+      while ((m = pairRe.exec(str)) !== null) {
+        map[parseInt(m[1], 10)] = m[2].toLowerCase();
+        matched++;
+      }
+      return matched;
+    }
+
+    // ---- Split inline options on the same line: "A. foo    B. bar    C. baz    D. qux" ----
+    function splitInlineOptions(lineObj) {
+      const text = lineObj.text;
+      // Split on tab or 2+ spaces right before an option marker B..F (when line starts with A..F or has multiple markers)
+      const optStartRe = /^(?:(\*|\[x\]|✓|✔)\s*)?([A-F])(\*?)\s*[\.\):]\s+/i;
+      if (!optStartRe.test(text)) return [lineObj];
+
+      const splitRe = /(?:\t+|\s{2,})(?=(?:(\*|\[x\]|✓|✔)\s*)?[A-F]\*?\s*[\.\):]\s+)/gi;
+      const parts = text.split(splitRe).filter(p => typeof p === 'string' && p.trim().length > 0 && !/^(?:\*|\[x\]|✓|✔)$/.test(p.trim()));
+      // Re-split cleanly without capture group artifacts
+      const cleanParts = text.split(/(?:\t+|\s{2,})(?=(?:\*|\[x\]|✓|✔)?\s*[A-F]\*?\s*[\.\):]\s+)/i)
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (cleanParts.length <= 1) return [lineObj];
+      return cleanParts.map(p => ({
+        text: p,
+        letterStyled: false,
+        textStyled: false
+      }));
+    }
+
+    // ---- Rich text entry parser (supports Word bold/underline + inline options + answer key) ----
+    function parseQuestionEntries(rawEntries, externalAnswerKey = {}) {
+      const answerKey = { ...externalAnswerKey };
+      const entries = [];
+
+      // Flatten inline options ("A. ...   B. ...   C. ...   D. ...")
+      for (const e of rawEntries) {
+        const t = String(e.text || '').replace(/\u00A0/g, ' ').trim();
+        if (!t) continue;
+        const parts = splitInlineOptions({ ...e, text: t });
+        parts.forEach(p => entries.push(p));
+      }
+
+      const items = [];
+      const errors = [];
+      let currentTopic = '';
+      let cur = null;
+      let lastOpt = null;
+      let inAnswerKeySection = false;
+      let autoQNum = 0;
+
+      const finalizeQuestion = (q) => {
+        if (!q) return;
+        if (q.options.length < 2) {
+          errors.push(`Câu "${q.question.slice(0, 40)}...": Cần ít nhất 2 đáp án (hiện có ${q.options.length}).`);
           return;
         }
-        const qText = String(item.question || '').trim();
-        if (!qText) {
-          errors.push(`Câu ${num}: Thiếu nội dung "question".`);
+        let correctIdx = q.options.findIndex(o => o.isCorrect);
+        if (correctIdx === -1 && q.explicitLetter) {
+          correctIdx = q.options.findIndex(o => o.letter === q.explicitLetter);
+        }
+        if (correctIdx === -1 && q.qNum && answerKey[q.qNum]) {
+          correctIdx = q.options.findIndex(o => o.letter === answerKey[q.qNum]);
+        }
+        // Fallback for Word .docx: check bold/underline ONLY if uniquely marks 1 option
+        if (correctIdx === -1) {
+          const textMarked = q.options.map((o, i) => o.textStyled ? i : -1).filter(i => i >= 0);
+          if (textMarked.length === 1) {
+            correctIdx = textMarked[0];
+          } else {
+            const anyMarked = q.options.map((o, i) => (o.textStyled || o.letterStyled) ? i : -1).filter(i => i >= 0);
+            if (anyMarked.length === 1) correctIdx = anyMarked[0];
+          }
+        }
+        if (correctIdx === -1) {
+          errors.push(`Câu "${q.question.slice(0, 40)}...": Chưa xác định được đáp án đúng (thêm *, dòng "Đáp án: X", in đậm/gạch chân 1 đáp án, hoặc bảng ĐÁP ÁN cuối file).`);
           return;
         }
-        if (!Array.isArray(item.options) || item.options.length < 2) {
-          errors.push(`Câu ${num}: Cần mảng "options" có ít nhất 2 đáp án.`);
-          return;
+        q.options.forEach((o, idx) => { o.isCorrect = (idx === correctIdx); });
+        if (!q.options[correctIdx].rationale && q.generalRationale) {
+          q.options[correctIdx].rationale = q.generalRationale;
         }
-        let correctCount = 0;
-        const cleanOpts = [];
-        for (const o of item.options) {
-          const ot = String(o?.text || '').trim();
-          if (!ot) {
-            errors.push(`Câu ${num}: Có đáp án bị trống "text".`);
+        items.push({
+          topic: q.topic || '',
+          question: q.question,
+          hint: q.hint || '',
+          options: q.options.map(({ text, isCorrect, rationale }) => ({ text, isCorrect, rationale }))
+        });
+      };
+
+      const pendingQs = [];
+
+      for (const entry of entries) {
+        const line = entry.text.trim();
+        if (!line) continue;
+
+        // Detect Answer Key heading
+        if (/^(?:bảng\s*đáp\s*án|đáp\s*án(?:\s*đề\s*thi|\s*trắc\s*nghiệm|\s*tham\s*khảo)?|answer\s*key)\s*:?$/i.test(line)) {
+          if (cur) { pendingQs.push(cur); cur = null; lastOpt = null; }
+          inAnswerKeySection = true;
+          continue;
+        }
+
+        if (inAnswerKeySection) {
+          // Allow exiting answer key section if a new topic or "Câu X:" starts
+          if (/^(?:chủ\s*đề|mục|chương|topic)\s*[:\-]\s*(.+)$/i.test(line)) {
+            inAnswerKeySection = false;
+          } else if (/^(?:câu|bài|question|q)\s*\d+\s*[\.\:\)]\s+.{6,}/i.test(line)) {
+            inAnswerKeySection = false;
+          } else {
+            extractAnswerKeyPairs(line, answerKey);
+            continue;
+          }
+        }
+
+        // Topic / Chapter heading
+        const topicM = line.match(/^(?:chủ\s*đề|mục|chương|topic)\s*[:\-]\s*(.+)$/i);
+        if (topicM) {
+          if (cur) { pendingQs.push(cur); cur = null; lastOpt = null; }
+          currentTopic = topicM[1].trim();
+          continue;
+        }
+
+        // Question start: "Câu 1: ...", "Bài 2. ...", "Q3) ...", or "1. ..." (when not inside a fresh option-less question)
+        const qExplicitM = line.match(/^(?:câu|bài|question|q)\s*(\d+)?\s*[\.\:\)]\s*(.+)$/i);
+        const qNumOnlyM = (!qExplicitM && (!cur || cur.options.length >= 2 || cur.explicitLetter))
+          ? line.match(/^(\d{1,4})\s*[\.\)]\s+(.+)$/)
+          : null;
+        if (qExplicitM || qNumOnlyM) {
+          if (cur) pendingQs.push(cur);
+          const m = qExplicitM || qNumOnlyM;
+          const qNum = m[1] ? parseInt(m[1], 10) : (++autoQNum);
+          if (m[1]) autoQNum = Math.max(autoQNum, qNum);
+          cur = {
+            qNum,
+            topic: currentTopic,
+            question: m[2].trim(),
+            hint: '',
+            generalRationale: '',
+            explicitLetter: '',
+            options: []
+          };
+          lastOpt = null;
+          continue;
+        }
+
+        // Inside a question
+        if (cur) {
+          // Answer line: "Đáp án: B", "ĐA: C", "Answer: A", "Key: D"
+          const ansM = line.match(/^(?:đáp\s*án(?:\s*đúng)?|đa|answer|key)\s*[:\-]\s*(?:đáp\s*án\s*)?([A-F1-6])(?:\b|[\.\)])/i);
+          if (ansM) {
+            const raw = ansM[1].toLowerCase();
+            cur.explicitLetter = /[1-6]/.test(raw) ? String.fromCharCode(96 + parseInt(raw, 10)) : raw;
+            lastOpt = null;
+            continue;
+          }
+
+          // Hint line: "Gợi ý: ..."
+          const hintM = line.match(/^(?:gợi\s*ý|hint)\s*[:\-]\s*(.+)$/i);
+          if (hintM) {
+            cur.hint = hintM[1].trim();
+            lastOpt = null;
+            continue;
+          }
+
+          // Option-specific rationale: "Giải thích A: ..."
+          const optRatM = line.match(/^(?:giải\s*thích|gt|rationale)\s+(?:đáp\s*án\s*)?([A-F])\s*[:\-]\s*(.+)$/i);
+          if (optRatM) {
+            const l = optRatM[1].toLowerCase();
+            const target = cur.options.find(o => o.letter === l);
+            if (target) target.rationale = optRatM[2].trim();
+            lastOpt = null;
+            continue;
+          }
+
+          // General rationale: "Giải thích: ..."
+          const genRatM = line.match(/^(?:giải\s*thích(?:\s*đúng|\s*chung)?|gt|rationale|explanation)\s*[:\-]\s*(.+)$/i);
+          if (genRatM) {
+            cur.generalRationale = genRatM[1].trim();
+            lastOpt = null;
+            continue;
+          }
+
+          // Option line: "*A. ...", "A*. ...", "[x] A. ...", "A) ...", "A: ...", "A. ... (đúng)"
+          const optM = line.match(/^(?:(\*|\[x\]|✓|✔)\s*)?([A-F])(\*)?\s*[\.\):]\s*(.+)$/i);
+          if (optM) {
+            let optText = optM[4].trim();
+            let isCorrect = Boolean(optM[1] || optM[3]);
+            if (/\s*(\((?:đúng|dung|correct)\)|\[x\]|✓|✔)\s*$/i.test(optText)) {
+              isCorrect = true;
+              optText = optText.replace(/\s*(\((?:đúng|dung|correct)\)|\[x\]|✓|✔)\s*$/i, '').trim();
+            }
+            const optObj = {
+              letter: optM[2].toLowerCase(),
+              text: optText,
+              isCorrect,
+              rationale: '',
+              letterStyled: Boolean(entry.letterStyled),
+              textStyled: Boolean(entry.textStyled)
+            };
+            cur.options.push(optObj);
+            lastOpt = optObj;
+            continue;
+          }
+
+          // Continuation line (multi-line question or option)
+          if (lastOpt) {
+            lastOpt.text += ' ' + line;
+            if (entry.textStyled) lastOpt.textStyled = true;
+          } else if (cur.options.length === 0) {
+            cur.question += ' ' + line;
+          }
+        }
+      }
+      if (cur) pendingQs.push(cur);
+
+      // Finalize all questions once the entire document (including any end-of-file answer key) is scanned
+      pendingQs.forEach(finalizeQuestion);
+
+      return { items, errors };
+    }
+
+    // ---- Detect bold / underline in a Word HTML element ----
+    function extractStyledDocxEntry(el) {
+      const fullText = (el.textContent || '').replace(/\u00A0/g, ' ').trim();
+      if (!fullText) return null;
+
+      // Check whether the option marker and/or body text is bold or underlined
+      const isStyleTag = (node) => node.nodeType === 1 && /^(STRONG|B|U)$/i.test(node.tagName);
+      let hasStyledLetter = false;
+      let totalBodyChars = 0;
+      let styledBodyChars = 0;
+      let seenChars = 0;
+
+      const optPrefixMatch = fullText.match(/^(?:(?:\*|\[x\]|✓|✔)\s*)?[A-F]\*?\s*[\.\):]\s*/i);
+      const prefixLen = optPrefixMatch ? optPrefixMatch[0].length : 0;
+
+      const walk = (node, styled) => {
+        if (node.nodeType === 3) {
+          const t = (node.nodeValue || '').replace(/\u00A0/g, ' ');
+          for (let i = 0; i < t.length; i++) {
+            const ch = t[i];
+            const pos = seenChars++;
+            if (/\s/.test(ch)) continue;
+            if (prefixLen > 0) {
+              if (pos < prefixLen) {
+                if (styled) hasStyledLetter = true;
+              } else {
+                totalBodyChars++;
+                if (styled) styledBodyChars++;
+              }
+            } else if (styled) {
+              totalBodyChars++;
+              styledBodyChars++;
+            }
+          }
+        } else if (node.nodeType === 1) {
+          const nextStyled = styled || isStyleTag(node);
+          for (const child of node.childNodes) walk(child, nextStyled);
+        }
+      };
+      walk(el, false);
+
+      return {
+        text: fullText,
+        letterStyled: hasStyledLetter,
+        textStyled: prefixLen > 0 && totalBodyChars > 0 && (styledBodyChars / totalBodyChars >= 0.6)
+      };
+    }
+
+    function parseDocxHtml(html) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      const entries = [];
+      const tableQuestions = [];
+      const answerKey = {};
+      const tableErrors = [];
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+      const processNode = (node) => {
+        if (node.nodeType !== 1) return;
+        const tag = node.tagName.toUpperCase();
+
+        if (tag === 'TABLE') {
+          const trs = Array.from(node.querySelectorAll('tr'));
+          const rows = trs.map(tr => Array.from(tr.querySelectorAll('th, td')).map(td => (td.textContent || '').replace(/\u00A0/g, ' ').trim()));
+          if (rows.length >= 2) {
+            const c = detectTableColumns(rows[0]);
+            if (c.question !== -1 && Object.keys(c.options).length >= 2) {
+              const res = rowsToQuestionItems(rows);
+              tableQuestions.push(...res.items);
+              tableErrors.push(...res.errors);
+              return;
+            }
+          }
+          // Otherwise check if this table is an answer key grid (e.g. "1 | A | 2 | C" or "Câu 1 | A")
+          let keyHits = 0;
+          const tempKey = {};
+          rows.forEach(r => {
+            for (let i = 0; i < r.length - 1; i++) {
+              const left = stripAccents(r[i]).replace(/^cau\s*/, '').replace(/[\.\:\)]$/, '').trim();
+              const right = r[i + 1].trim().toUpperCase();
+              if (/^\d{1,4}$/.test(left) && /^[A-F]$/.test(right)) {
+                tempKey[parseInt(left, 10)] = right.toLowerCase();
+                keyHits++;
+                i++;
+              }
+            }
+          });
+          if (keyHits >= 2) {
+            Object.assign(answerKey, tempKey);
             return;
           }
-          const isC = o?.isCorrect === true;
-          if (isC) correctCount++;
-          cleanOpts.push({ text: ot, isCorrect: isC, rationale: String(o?.rationale || '').trim() });
-        }
-        if (correctCount !== 1) {
-          errors.push(`Câu ${num}: Phải có đúng 1 đáp án "isCorrect": true (hiện có ${correctCount}).`);
+          // Fallback: read text lines inside cells
+          rows.forEach(r => {
+            const joined = r.filter(Boolean).join('  ');
+            if (joined) entries.push({ text: joined, letterStyled: false, textStyled: false });
+          });
           return;
         }
 
-        const norm = normalizeText(qText);
-        if (existingNorms.has(norm) || seenInBatch.has(norm)) {
+        if (tag === 'OL') {
+          const lis = Array.from(node.children).filter(el => el.tagName === 'LI');
+          const lastText = entries.length > 0 ? entries[entries.length - 1].text : '';
+          const looksLikeOptions = lis.length >= 2 && lis.length <= 6 &&
+            /^(?:câu|bài|question|q)?\s*\d*[\.\:\)]/i.test(lastText) &&
+            !lis.some(li => /^(?:\*|\[x\])?\s*[A-F][\.\):]\s+/i.test((li.textContent || '').trim()));
+          lis.forEach((li, idx) => {
+            const e = extractStyledDocxEntry(li);
+            if (!e) return;
+            if (looksLikeOptions) {
+              const bodyStyled = li.querySelector('strong, b, u') !== null;
+              entries.push({
+                text: `${letters[idx]}. ${e.text}`,
+                letterStyled: false,
+                textStyled: bodyStyled
+              });
+            } else {
+              entries.push(e);
+            }
+          });
+          return;
+        }
+
+        if (/^(P|H1|H2|H3|H4|H5|H6|LI)$/.test(tag)) {
+          // Handle <br> soft line breaks inside a single Word paragraph
+          if (node.querySelector('br')) {
+            const htmlParts = node.innerHTML.split(/<br\s*\/?>/i);
+            htmlParts.forEach(part => {
+              const div = document.createElement('div');
+              div.innerHTML = part;
+              const e = extractStyledDocxEntry(div);
+              if (e) entries.push(e);
+            });
+          } else {
+            const e = extractStyledDocxEntry(node);
+            if (e) entries.push(e);
+          }
+          return;
+        }
+
+        Array.from(node.children).forEach(processNode);
+      };
+
+      Array.from(doc.body.children).forEach(processNode);
+      const textRes = parseQuestionEntries(entries, answerKey);
+      return {
+        items: [...tableQuestions, ...textRes.items],
+        errors: [...tableErrors, ...textRes.errors]
+      };
+    }
+
+    function parsePlainTextInput(raw) {
+      const cleaned = stripMarkdownFences(raw);
+      // 1. JSON array
+      if (cleaned.startsWith('[')) {
+        let arr;
+        try {
+          arr = JSON.parse(cleaned);
+        } catch (e) {
+          return { items: [], errors: [`Lỗi cú pháp JSON: ${e.message}`] };
+        }
+        if (!Array.isArray(arr)) {
+          return { items: [], errors: ['Dữ liệu phải là một mảng JSON bắt đầu bằng [ và kết thúc bằng ].'] };
+        }
+        const items = [];
+        const errors = [];
+        arr.forEach((item, idx) => {
+          const num = idx + 1;
+          if (!item || typeof item !== 'object') { errors.push(`Câu ${num}: Không phải đối tượng JSON hợp lệ.`); return; }
+          const qText = String(item.question || '').trim();
+          if (!qText) { errors.push(`Câu ${num}: Thiếu nội dung "question".`); return; }
+          if (!Array.isArray(item.options) || item.options.length < 2) { errors.push(`Câu ${num}: Cần mảng "options" có ít nhất 2 đáp án.`); return; }
+          let correctCount = 0;
+          const cleanOpts = [];
+          for (const o of item.options) {
+            const ot = String(o?.text || '').trim();
+            if (!ot) { errors.push(`Câu ${num}: Có đáp án bị trống "text".`); return; }
+            const isC = o?.isCorrect === true;
+            if (isC) correctCount++;
+            cleanOpts.push({ text: ot, isCorrect: isC, rationale: String(o?.rationale || '').trim() });
+          }
+          if (correctCount !== 1) { errors.push(`Câu ${num}: Phải có đúng 1 đáp án "isCorrect": true (hiện có ${correctCount}).`); return; }
+          items.push({ topic: String(item.topic || '').trim(), question: qText, hint: String(item.hint || '').trim(), options: cleanOpts });
+        });
+        return { items, errors };
+      }
+
+      // 2. Pasted Excel / Google Sheets table (TSV)
+      const lines = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim());
+      if (lines.length >= 2 && lines[0].includes('\t')) {
+        const rows = parseDelimitedText(raw, '\t');
+        const maybeCols = detectTableColumns(rows[0] || []);
+        if (maybeCols.question !== -1 && Object.keys(maybeCols.options).length >= 2) {
+          return rowsToQuestionItems(rows);
+        }
+      }
+
+      // 3. Structured plain text (Word copy-paste / .txt / .md)
+      const entries = raw.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n')
+        .map(line => ({ text: line, letterStyled: false, textStyled: false }));
+      const res = parseQuestionEntries(entries);
+      if (res.items.length === 0 && res.errors.length === 0) {
+        return { items: [], errors: ['Không nhận diện được câu hỏi nào. Vui lòng kiểm tra định dạng ("Câu 1: ...", "A. ...", "*B. ..." hoặc "Đáp án: B", bảng Excel hoặc JSON).'] };
+      }
+      return res;
+    }
+
+    function validateAndMarkDuplicates(parsed) {
+      const selectedTopicId = document.getElementById('importTopicSelect').value;
+      const newTopicName = document.getElementById('importNewTopicInput').value.trim();
+      const selectedSubjectId = document.getElementById('importSubjectSelect').value;
+
+      const existingByTopic = new Map();
+      const getExistingSet = (tid) => {
+        if (!tid) return new Set();
+        if (!existingByTopic.has(tid)) {
+          existingByTopic.set(tid, new Set(
+            state.questions.filter(q => q.topicId === tid).map(q => normalizeText(q.question))
+          ));
+        }
+        return existingByTopic.get(tid);
+      };
+
+      const seenInBatch = new Set();
+      const valid = [];
+      let duplicates = 0;
+
+      (parsed.items || []).forEach(item => {
+        const norm = normalizeText(item.question);
+        let checkTopicId = '';
+        if (newTopicName) checkTopicId = '';
+        else if (selectedTopicId) checkTopicId = selectedTopicId;
+        else if (item.topic && selectedSubjectId) {
+          const matched = state.topics.find(t => t.subjectId === selectedSubjectId && normalizeText(t.name) === normalizeText(item.topic));
+          if (matched) checkTopicId = matched.id;
+        }
+        const batchKey = `${checkTopicId || normalizeText(item.topic)}::${norm}`;
+        const isDup = (checkTopicId && getExistingSet(checkTopicId).has(norm)) || seenInBatch.has(batchKey);
+        if (isDup) {
           duplicates++;
-          valid.push({ question: qText, hint: String(item.hint || '').trim(), options: cleanOpts, isDup: true });
+          valid.push({ ...item, isDup: true });
         } else {
-          seenInBatch.add(norm);
-          valid.push({ question: qText, hint: String(item.hint || '').trim(), options: cleanOpts, isDup: false });
+          seenInBatch.add(batchKey);
+          valid.push({ ...item, isDup: false });
         }
       });
 
-      return { valid, errors, duplicates };
+      return { valid, errors: parsed.errors || [], duplicates };
+    }
+
+    function getActiveImportParsed() {
+      if (pendingFileResult) {
+        return validateAndMarkDuplicates(pendingFileResult);
+      }
+      const raw = document.getElementById('importJsonTextarea').value.trim();
+      if (!raw) return { valid: [], errors: [], duplicates: 0, empty: true };
+      return validateAndMarkDuplicates(parsePlainTextInput(raw));
     }
 
     window.previewImportJson = () => {
       const box = document.getElementById('importPreviewBox');
-      const res = parseAndValidateJsonInput();
+      const res = getActiveImportParsed();
       if (res.empty) {
         box.classList.add('hidden');
         return;
       }
       box.classList.remove('hidden');
-      if (res.errors.length > 0) {
+      const skipDup = document.getElementById('skipDuplicatesToggle').checked;
+      const willAdd = skipDup ? res.valid.filter(v => !v.isDup).length : res.valid.length;
+      const uniqueTopics = [...new Set(res.valid.map(v => v.topic).filter(Boolean))];
+      const topicNote = (!document.getElementById('importTopicSelect').value && !document.getElementById('importNewTopicInput').value.trim() && uniqueTopics.length > 0)
+        ? ` • Tự phân ${uniqueTopics.length} chủ đề`
+        : '';
+
+      if (res.errors.length > 0 && res.valid.length === 0) {
         box.className = 'rounded-xl p-3 text-xs font-semibold border border-rose-500/40 bg-rose-500/10 text-rose-500';
         box.textContent = res.errors[0] + (res.errors.length > 1 ? ` (và ${res.errors.length - 1} lỗi khác)` : '');
+      } else if (res.errors.length > 0) {
+        box.className = 'rounded-xl p-3 text-xs font-semibold border border-amber-500/40 bg-amber-500/10 text-amber-500';
+        box.textContent = `Nhận diện được ${res.valid.length} câu hợp lệ${topicNote} (${res.duplicates} trùng → sẽ thêm ${willAdd} câu). Có ${res.errors.length} dòng bị bỏ qua — lỗi đầu: ${res.errors[0]}`;
       } else {
-        const skipDup = document.getElementById('skipDuplicatesToggle').checked;
-        const willAdd = skipDup ? res.valid.filter(v => !v.isDup).length : res.valid.length;
         box.className = 'rounded-xl p-3 text-xs font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-500';
-        box.textContent = `Tìm thấy ${res.valid.length} câu hợp lệ, ${res.duplicates} câu trùng (${skipDup ? `sẽ bỏ qua, thêm mới ${willAdd} câu` : `sẽ thêm tất cả ${willAdd} câu`}).`;
+        box.textContent = `Tìm thấy ${res.valid.length} câu hợp lệ${topicNote}, ${res.duplicates} câu trùng (${skipDup ? `sẽ bỏ qua, thêm mới ${willAdd} câu` : `sẽ thêm tất cả ${willAdd} câu`}).`;
       }
     };
 
-    window.handleJsonFileUpload = (ev) => {
+    window.handleImportFileUpload = async (ev) => {
       const file = ev.target.files?.[0];
+      ev.target.value = '';
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        document.getElementById('importJsonTextarea').value = String(reader.result || '');
-        previewImportJson();
-      };
-      reader.readAsText(file, 'utf-8');
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      try {
+        if (ext === 'xlsx' || ext === 'xls') {
+          if (typeof XLSX === 'undefined') return showToast('Không tải được thư viện đọc Excel (kiểm tra mạng Internet).');
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const targetSheetName = wb.SheetNames.find(n => !stripAccents(n).includes('huong dan')) || wb.SheetNames[0];
+          const ws = wb.Sheets[targetSheetName];
+          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+          const parsed = rowsToQuestionItems(rows);
+          pendingFileResult = { filename: file.name, ...parsed };
+          document.getElementById('importJsonTextarea').value = '';
+          updateImportFileBadge(`${file.name} (${parsed.items.length} câu)`);
+          previewImportJson();
+        } else if (ext === 'docx') {
+          if (typeof mammoth === 'undefined') return showToast('Không tải được thư viện đọc Word (kiểm tra mạng Internet).');
+          const buf = await file.arrayBuffer();
+          let parsed;
+          try {
+            const htmlRes = await mammoth.convertToHtml({ arrayBuffer: buf }, { styleMap: ['u => u', 'b => strong'] });
+            parsed = parseDocxHtml(htmlRes.value || '');
+          } catch {
+            const txtRes = await mammoth.extractRawText({ arrayBuffer: buf });
+            parsed = parsePlainTextInput(txtRes.value || '');
+          }
+          if (parsed.items.length === 0 && parsed.errors.length === 0) {
+            parsed.errors.push('Không tìm thấy câu hỏi trắc nghiệm A/B/C/D trong file Word này.');
+          }
+          pendingFileResult = { filename: file.name, ...parsed };
+          document.getElementById('importJsonTextarea').value = '';
+          updateImportFileBadge(`${file.name} (${parsed.items.length} câu)`);
+          previewImportJson();
+        } else if (ext === 'csv') {
+          const text = await file.text();
+          const parsed = rowsToQuestionItems(parseDelimitedText(text));
+          pendingFileResult = { filename: file.name, ...parsed };
+          document.getElementById('importJsonTextarea').value = '';
+          updateImportFileBadge(`${file.name} (${parsed.items.length} câu)`);
+          previewImportJson();
+        } else if (ext === 'json' || ext === 'txt' || ext === 'md') {
+          const text = await file.text();
+          pendingFileResult = null;
+          updateImportFileBadge('');
+          document.getElementById('importJsonTextarea').value = text;
+          previewImportJson();
+        } else {
+          showToast(`Định dạng .${ext} chưa được hỗ trợ.`);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(`Lỗi đọc file: ${err?.message || 'không rõ nguyên nhân'}`);
+      }
     };
 
     window.executeJsonImport = async () => {
-      const res = parseAndValidateJsonInput();
-      if (res.empty) return showToast('Vui lòng dán dữ liệu JSON.');
-      if (res.errors.length > 0) return showToast(res.errors[0]);
+      const res = getActiveImportParsed();
+      if (res.empty) return showToast('Vui lòng chọn file hoặc dán dữ liệu câu hỏi.');
+      if (res.valid.length === 0) return showToast(res.errors[0] || 'Không có câu hỏi hợp lệ nào để lưu.');
 
       const skipDup = document.getElementById('skipDuplicatesToggle').checked;
       const toInsert = skipDup ? res.valid.filter(v => !v.isDup) : res.valid;
       if (toInsert.length === 0) return showToast('Tất cả các câu đều bị trùng và đã được bỏ qua!');
 
-      // Resolve Subject
+      // Pre-validate subject & topic BEFORE creating any new Subject/Topic (prevents orphan entries)
       let sid = document.getElementById('importSubjectSelect').value;
       const newSName = document.getElementById('importNewSubjectInput').value.trim();
+      if (!sid && !newSName) return showToast('Vui lòng chọn môn học hoặc nhập tên môn mới.');
+
+      const selectedTid = document.getElementById('importTopicSelect').value;
+      const newTName = document.getElementById('importNewTopicInput').value.trim();
+      if (!selectedTid && !newTName) {
+        const missingTopicItem = toInsert.find(item => !item.topic);
+        if (missingTopicItem) {
+          return showToast('Vui lòng chọn Mục/Chủ đề, nhập tên mục mới, hoặc điền cột/dòng Chủ đề trong file.');
+        }
+      }
+
+      // Create Subject if needed
       if (newSName) {
         const ns = { id: genId('subj'), name: newSName, createdAt: Date.now() };
         state.subjects.push(ns);
         await syncDoc('subjects', ns.id, ns);
         sid = ns.id;
       }
-      if (!sid) return showToast('Vui lòng chọn môn học hoặc nhập tên môn mới.');
 
-      // Resolve Topic
-      let tid = document.getElementById('importTopicSelect').value;
-      const newTName = document.getElementById('importNewTopicInput').value.trim();
+      // Create/resolve forced single Topic if selected or typed
+      let forcedTid = selectedTid;
       if (newTName) {
-        const nt = { id: genId('topic'), subjectId: sid, name: newTName, createdAt: Date.now() };
-        state.topics.push(nt);
-        await syncDoc('topics', nt.id, nt);
-        tid = nt.id;
+        const existing = state.topics.find(t => t.subjectId === sid && normalizeText(t.name) === normalizeText(newTName));
+        if (existing) {
+          forcedTid = existing.id;
+        } else {
+          const nt = { id: genId('topic'), subjectId: sid, name: newTName, createdAt: Date.now() };
+          state.topics.push(nt);
+          await syncDoc('topics', nt.id, nt);
+          forcedTid = nt.id;
+        }
       }
-      if (!tid) return showToast('Vui lòng chọn mục/chủ đề hoặc nhập tên mục mới.');
 
-      const added = toInsert.map(item => ({
-        id: genId('q'),
-        subjectId: sid,
-        topicId: tid,
-        question: item.question,
-        hint: item.hint,
-        options: item.options
-      }));
+      const touchedTopicIds = new Set();
+      const added = [];
+      const topicCache = new Map();
+
+      for (const item of toInsert) {
+        let tid = forcedTid;
+        if (!tid) {
+          const normT = normalizeText(item.topic);
+          if (topicCache.has(normT)) {
+            tid = topicCache.get(normT);
+          } else {
+            let found = state.topics.find(t => t.subjectId === sid && normalizeText(t.name) === normT);
+            if (!found) {
+              found = { id: genId('topic'), subjectId: sid, name: item.topic, createdAt: Date.now() };
+              state.topics.push(found);
+              await syncDoc('topics', found.id, found);
+            }
+            tid = found.id;
+            topicCache.set(normT, tid);
+          }
+        }
+        touchedTopicIds.add(tid);
+        added.push({
+          id: genId('q'),
+          subjectId: sid,
+          topicId: tid,
+          question: item.question,
+          hint: item.hint || '',
+          options: item.options
+        });
+      }
 
       state.questions.push(...added);
       saveLocalCache();
-      await syncTopicQuestionsToCloud(tid);
+      for (const tid of touchedTopicIds) {
+        await syncTopicQuestionsToCloud(tid);
+      }
 
       document.getElementById('importJsonTextarea').value = '';
+      pendingFileResult = null;
+      updateImportFileBadge('');
       closeModal('importModal');
       refreshCurrentView();
-      showToast(`Đã nạp thành công ${added.length} câu hỏi mới!`);
+      const skipMsg = res.errors.length > 0 ? ` (bỏ qua ${res.errors.length} dòng lỗi)` : '';
+      showToast(`Đã nạp thành công ${added.length} câu hỏi vào ${touchedTopicIds.size} mục${skipMsg}!`);
     };
 
     // =========================================================================
@@ -1636,6 +2434,7 @@
     }
 
     window.exportTopicJSON = (tid) => {
+      tid = tid || activeTopicId;
       const t = state.topics.find(x => x.id === tid);
       const qs = state.questions.filter(q => q.topicId === tid).map(q => ({
         question: q.question, hint: q.hint || '', options: q.options
@@ -1645,6 +2444,7 @@
     };
 
     window.exportSubjectJSON = (sid) => {
+      sid = sid || activeSubjectId;
       const s = state.subjects.find(x => x.id === sid);
       const payload = {
         subject: s,
@@ -1706,6 +2506,7 @@
     };
 
     window.openQuizSetup = (topicIds, scope) => {
+      if (topicIds === '__current_topic__') topicIds = activeTopicId ? [activeTopicId] : [];
       const pool = state.questions.filter(q => topicIds.includes(q.topicId));
       if (pool.length === 0) return showToast('Chưa có câu hỏi nào trong lựa chọn này!');
       setupTargetTopicIds = topicIds;
