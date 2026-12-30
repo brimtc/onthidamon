@@ -327,7 +327,7 @@
           </div>
 
           <div class="text-center text-[11px] text-zinc-500">
-            Phím tắt: <strong class="text-zinc-400">A–D / 1–4</strong> chọn đáp án • <strong class="text-zinc-400">Space</strong> xác nhận &amp; sang câu • <strong class="text-zinc-400">Tab</strong> mở/thu khung câu hỏi
+            Phím tắt: <strong class="text-zinc-400">A–D / 1–4</strong> chọn đáp án • <strong class="text-zinc-400">Space</strong> xác nhận &amp; sang câu • <strong class="text-zinc-400">Shift + Space</strong> câu trước • <strong class="text-zinc-400">Tab</strong> mở/thu khung câu hỏi
           </div>
         </div>
 
@@ -437,9 +437,9 @@
         </div>
       </div>
 
-      <div id="setupSlidersGrid" class="grid grid-cols-1 gap-4">
-      <!-- Thanh ngang số lượng câu hỏi (đẩy sang trái) -->
-      <div class="space-y-2 rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian/70 p-3.5 text-left">
+      <div id="setupSlidersGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Thanh ngang số lượng câu hỏi (đẩy sang trái trên laptop) -->
+      <div id="setupCountBlock" class="lg:col-span-12 space-y-2 rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian/70 p-3.5 text-left">
         <div class="flex items-center justify-between">
           <label class="text-xs font-bold uppercase tracking-wide text-zinc-500">Số lượng câu hỏi</label>
           <span id="setupCountLabel" class="text-xs font-extrabold text-emerald-500">20 câu</span>
@@ -472,8 +472,8 @@
         </div>
       </div>
 
-      <!-- Thanh ngang thời gian thi (chỉ hiện khi chọn Thi thử) -->
-      <div id="setupTimerBlock" class="hidden space-y-2">
+      <!-- Thanh ngang thời gian thi (chỉ hiện khi chọn Thi thử, đẩy sang trái trên laptop) -->
+      <div id="setupTimerBlock" class="hidden lg:col-span-7 space-y-2 rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian/70 p-3.5 text-left">
         <div class="flex items-center justify-between">
           <label class="text-xs font-bold uppercase tracking-wide text-zinc-500">Thời gian thi</label>
           <span id="setupTimerLabel" class="text-xs font-extrabold text-sky-400">15 phút</span>
@@ -669,7 +669,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
-      getFirestore, doc, setDoc, deleteDoc, collection, getDocs
+      getFirestore, doc, setDoc, deleteDoc, collection, getDocs, onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
@@ -686,8 +686,15 @@
       history: []         // [{ id, title, mode, score, total, pct, durationSec, createdAt }]
     };
 
-    // Dán cấu hình Firebase của bạn vào đây (lấy ở Firebase Console -> Project Settings)
-    const MANUAL_FIREBASE_CONFIG = null;
+    // Cấu hình Firebase đồng bộ laptop <-> điện thoại
+    const MANUAL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCuPLN5ZvpxyInu2xYat9Gyc8kiiKwz_ao",
+      authDomain: "on-thi-da-mon.firebaseapp.com",
+      projectId: "on-thi-da-mon",
+      storageBucket: "on-thi-da-mon.firebasestorage.app",
+      messagingSenderId: "722690078753",
+      appId: "1:722690078753:web:df81cdadafa575e5de8b60"
+    };
     /* Ví dụ:
     const MANUAL_FIREBASE_CONFIG = {
       apiKey: "...",
@@ -802,6 +809,33 @@
       return doc(fbDb, 'artifacts', appId, 'public', 'data', `${SHARED_SYNC_ID}_${colName}`, docId);
     }
 
+    let fbUnsubscribers = [];
+    let pullTimer = null;
+    let isQuizActive = () => !document.getElementById('quizView').classList.contains('hidden');
+
+    function scheduleRealtimePull() {
+      if (!fbDb || isQuizActive()) return;
+      clearTimeout(pullTimer);
+      pullTimer = setTimeout(() => {
+        pullAllFromCloud({ silent: true });
+      }, 250);
+    }
+
+    function attachRealtimeListeners() {
+      if (!fbDb) return;
+      fbUnsubscribers.forEach(fn => { try { fn(); } catch {} });
+      fbUnsubscribers = [];
+      const cols = ['subjects', 'topics', 'questionChunks', 'progress', 'history'];
+      cols.forEach(colName => {
+        const unsub = onSnapshot(userCol(colName), () => {
+          scheduleRealtimePull();
+        }, (err) => {
+          console.warn(`Realtime listener error (${colName}):`, err);
+        });
+        fbUnsubscribers.push(unsub);
+      });
+    }
+
     async function initFirebase() {
       const rawConfig = MANUAL_FIREBASE_CONFIG || (typeof __firebase_config !== 'undefined' ? __firebase_config : null);
       if (!rawConfig) {
@@ -812,16 +846,17 @@
         const config = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
         fbApp = initializeApp(config);
         fbDb = getFirestore(fbApp);
-        await pullAllFromCloud();
+        await pullAllFromCloud({ silent: true });
+        attachRealtimeListeners();
       } catch (err) {
         console.warn('Firebase init error:', err);
         setSyncStatus('offline', 'Chế độ cục bộ');
       }
     }
 
-    async function pullAllFromCloud() {
+    async function pullAllFromCloud(opts = {}) {
       if (!fbDb) return;
-      setSyncStatus('syncing', 'Đang đồng bộ...');
+      if (!opts.silent) setSyncStatus('syncing', 'Đang đồng bộ...');
       try {
         const [subjSnap, topicSnap, qChunkSnap, progSnap, histSnap] = await Promise.all([
           getDocs(userCol('subjects')),
@@ -997,7 +1032,9 @@
       ['homeView', 'subjectView', 'topicManagerView', 'quizView', 'resultView'].forEach(v => {
         document.getElementById(v).classList.toggle('hidden', v !== viewId);
       });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (viewId !== 'quizView') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
 
     function refreshCurrentView() {
@@ -2494,16 +2531,21 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       setupMode = mode;
       const learnBtn = document.getElementById('setupModeLearn');
       const examBtn = document.getElementById('setupModeExam');
+      const countBlock = document.getElementById('setupCountBlock');
+      const timerBlock = document.getElementById('setupTimerBlock');
+      const grid = document.getElementById('setupSlidersGrid');
       if (mode === 'learn') {
         learnBtn.className = 'p-3 rounded-xl border border-emerald-500 bg-emerald-500/10 text-emerald-500 text-left transition';
         examBtn.className = 'p-3 rounded-xl border border-zinc-300 dark:border-hairline text-left transition opacity-70';
-        document.getElementById('setupTimerBlock').classList.add('hidden');
-        document.getElementById('setupSlidersGrid').className = 'grid grid-cols-1 gap-4';
+        timerBlock.classList.add('hidden');
+        if (countBlock) countBlock.className = 'lg:col-span-8 space-y-2 rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian/70 p-3.5 text-left';
+        grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-4 items-start';
       } else {
         examBtn.className = 'p-3 rounded-xl border border-sky-500 bg-sky-500/10 text-sky-400 text-left transition';
         learnBtn.className = 'p-3 rounded-xl border border-zinc-300 dark:border-hairline text-left transition opacity-70';
-        document.getElementById('setupTimerBlock').classList.remove('hidden');
-        document.getElementById('setupSlidersGrid').className = 'grid grid-cols-1 md:grid-cols-2 gap-3.5';
+        timerBlock.classList.remove('hidden');
+        if (countBlock) countBlock.className = 'lg:col-span-7 space-y-2 rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian/70 p-3.5 text-left';
+        grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start';
       }
     };
 
@@ -2843,16 +2885,10 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
         const headerH = document.querySelector('header')?.offsetHeight || 56;
         const topBarH = document.querySelector('#quizView .space-y-3')?.offsetHeight || 76;
         const usableTop = headerH + topBarH + 12;
-        const usableHeight = window.innerHeight - usableTop;
         const rect = card.getBoundingClientRect();
-        const desiredTop = usableTop + Math.max(0, (usableHeight - rect.height) / 2);
-        const delta = rect.top - desiredTop;
-        if (Math.abs(delta) > 8) {
-          window.scrollTo({
-            top: Math.max(0, window.scrollY + delta),
-            behavior: 'smooth'
-          });
-        }
+        // Always ensure full question + options frame is visible from the top, even on long/small screens
+        const targetTop = Math.max(0, window.scrollY + rect.top - usableTop);
+        window.scrollTo({ top: targetTop, behavior: 'auto' });
       });
     }
 
@@ -3204,7 +3240,8 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       }
       if (e.code === 'Space' || e.key === ' ') {
         e.preventDefault();
-        handleSpaceConfirmOrNext();
+        if (e.shiftKey) goPrevQuestion();
+        else handleSpaceConfirmOrNext();
         return;
       }
       const k = e.key.toLowerCase();
