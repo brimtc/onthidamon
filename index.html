@@ -460,7 +460,7 @@
           <div class="relative py-2 flex-1">
             <div class="absolute left-3 right-3 top-1/2 -translate-y-1/2 h-1 rounded-full bg-zinc-200 dark:bg-zinc-800"></div>
             <div id="setupCountBarFill" class="absolute left-3 top-1/2 -translate-y-1/2 h-1 rounded-full bg-emerald-500 transition-all duration-150" style="width:0%"></div>
-            <div class="relative grid grid-cols-5">
+            <div class="relative grid grid-cols-4">
               <button type="button" onclick="setSetupCount(20)" data-sc="20" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
                 <span class="sc-dot w-4 h-4 rounded-full border-2 border-emerald-500 bg-emerald-500 transition"></span>
                 <span>20</span>
@@ -468,10 +468,6 @@
               <button type="button" onclick="setSetupCount(30)" data-sc="30" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
                 <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
                 <span>30</span>
-              </button>
-              <button type="button" onclick="setSetupCount(45)" data-sc="45" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
-                <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
-                <span>45</span>
               </button>
               <button type="button" onclick="setSetupCount(50)" data-sc="50" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
                 <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
@@ -498,7 +494,7 @@
         <div class="relative py-2">
           <div class="absolute left-3 right-3 top-1/2 -translate-y-1/2 h-1 rounded-full bg-zinc-200 dark:bg-zinc-800"></div>
           <div id="setupTimerBarFill" class="absolute left-3 top-1/2 -translate-y-1/2 h-1 rounded-full bg-sky-500 transition-all duration-150" style="width:0%"></div>
-          <div class="relative grid grid-cols-5">
+          <div class="relative grid grid-cols-4">
             <button type="button" onclick="setSetupTimer(15)" data-st="15" class="st-btn flex flex-col items-center gap-1.5 text-xs font-bold">
               <span class="st-dot w-4 h-4 rounded-full border-2 border-sky-500 bg-sky-500 transition"></span>
               <span>15p</span>
@@ -506,10 +502,6 @@
             <button type="button" onclick="setSetupTimer(20)" data-st="20" class="st-btn flex flex-col items-center gap-1.5 text-xs font-bold">
               <span class="st-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
               <span>20p</span>
-            </button>
-            <button type="button" onclick="setSetupTimer(30)" data-st="30" class="st-btn flex flex-col items-center gap-1.5 text-xs font-bold">
-              <span class="st-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
-              <span>30p</span>
             </button>
             <button type="button" onclick="setSetupTimer(60)" data-st="60" class="st-btn flex flex-col items-center gap-1.5 text-xs font-bold">
               <span class="st-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
@@ -738,8 +730,8 @@
     let setupTargetTopicIds = [];
     let setupScopeLabel = '';
     let setupMode = 'learn';
-    const COUNT_STEPS = [20, 30, 45, 50, 60];
-    const TIMER_STEPS = [15, 20, 30, 60, 70];
+    const COUNT_STEPS = [20, 30, 50, 60];
+    const TIMER_STEPS = [15, 20, 60, 70];
     let setupCount = 20;
     let setupTimerMin = 15;
     let setupAllSelected = false;
