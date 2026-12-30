@@ -48,6 +48,19 @@
     .press-btn:active { transform: scale(0.985); }
     .option-card { transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease; }
     .option-card:active:not(:disabled) { transform: scale(0.992); }
+    .option-card, #quizTimerDisplay, #quizQuestionCard { touch-action: manipulation; }
+    body.quiz-locked {
+      overflow: hidden !important;
+      height: 100dvh !important;
+      overscroll-behavior: none;
+    }
+    html:has(body.quiz-locked) {
+      overflow: hidden !important;
+      height: 100dvh !important;
+    }
+    body.quiz-locked > header {
+      display: none !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -169,7 +182,7 @@
 
     <!-- ======== VIEW 2: SUBJECT DETAIL (TOPICS) ======== -->
     <section id="subjectView" class="hidden fade-in space-y-5">
-      <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+      <div class="flex items-center justify-start gap-2 text-xs sm:text-sm w-full">
         <button type="button" onclick="navigateHome()" class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-hairline bg-white dark:bg-card hover:bg-zinc-100 dark:hover:bg-card2 font-semibold">
           ← Tất cả môn học
         </button>
@@ -230,7 +243,7 @@
 
     <!-- ======== VIEW 3: TOPIC QUESTIONS MANAGER ======== -->
     <section id="topicManagerView" class="hidden fade-in space-y-4">
-      <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+      <div class="flex items-center justify-start gap-2 text-xs sm:text-sm w-full">
         <button type="button" onclick="openSubject()" class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-hairline bg-white dark:bg-card hover:bg-zinc-100 dark:hover:bg-card2 font-semibold">
           ← Quay lại môn học
         </button>
@@ -258,99 +271,93 @@
     </section>
 
     <!-- ======== VIEW 4: QUIZ PLAYER ======== -->
-    <section id="quizView" class="hidden fade-in">
-      <div id="quizLayoutRow" class="flex flex-col lg:flex-row items-start gap-4 transition-all duration-200">
-        <!-- Main Quiz Column (centered when nav collapsed, pushed left when nav open) -->
-        <div id="quizMainColumn" class="w-full max-w-3xl mx-auto lg:mx-0 lg:flex-1 space-y-4 transition-all duration-200">
-          <!-- Top Bar -->
-          <div class="rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-3.5 sm:p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-              <div class="flex items-center gap-2">
-                <span id="quizModeBadge" class="px-2.5 py-1 rounded-full font-bold text-[11px]"></span>
-                <span id="quizProgressLabel" class="font-bold">Câu 1 / 10</span>
-              </div>
-              <div class="flex items-center gap-2.5">
-                <span id="quizTimerDisplay" class="font-mono font-bold text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline">00:00</span>
-                <button type="button" id="quizSubmitBtn" onclick="requestSubmitExam()" class="hidden px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black">
-                  Nộp bài
-                </button>
-                <button type="button" onclick="confirmExitQuiz()" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">
-                  Thoát <span class="text-[10px] opacity-60">[Esc]</span>
-                </button>
-              </div>
+    <section id="quizView" class="hidden fade-in fixed inset-0 z-40 bg-[#f4f4f5] dark:bg-obsidian overflow-hidden flex items-center justify-center p-3 sm:p-5">
+      <!-- Fixed Top-Left Timer Box (Always visible; click/tap to toggle both sidebars) -->
+      <button type="button" id="quizTimerDisplay" onclick="toggleNavDrawer()" title="Bấm để hiện/ẩn thanh công cụ & danh sách câu [Tab]" class="fixed top-3 left-3 z-50 font-mono font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl bg-white dark:bg-card border border-zinc-300 dark:border-hairline hover:border-emerald-500 shadow-lg transition cursor-pointer select-none">00:00</button>
+
+      <!-- Left Bar (below timer on desktop, top bar on mobile) — hidden by default until Tab or clicking timer -->
+      <aside id="quizLeftBar" class="hidden fixed top-14 left-3 right-3 lg:right-auto lg:w-60 z-40 rounded-2xl border border-zinc-300 dark:border-hairline bg-white/95 dark:bg-card/95 backdrop-blur p-3.5 shadow-2xl space-y-3">
+        <div class="flex flex-wrap lg:flex-col items-center lg:items-stretch justify-between gap-2 text-xs sm:text-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span id="quizModeBadge" class="px-2.5 py-1 rounded-full font-bold text-[11px]"></span>
+            <span id="quizProgressLabel" class="font-bold">Câu 1 / 10</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 overflow-hidden">
+            <div id="quizProgressBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center gap-2 lg:pt-1">
+            <button type="button" id="quizSubmitBtn" onclick="requestSubmitExam()" class="hidden flex-1 px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black">
+              Nộp bài
+            </button>
+            <button type="button" onclick="confirmExitQuiz()" class="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">
+              Thoát <span class="text-[10px] opacity-60 hidden sm:inline">[Esc]</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Question Column (always centered, locked against page scroll/swipe) -->
+      <div id="quizMainColumn" class="w-full max-w-3xl max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain space-y-3 py-1">
+        <!-- Question Card -->
+        <div id="quizQuestionCard" ondblclick="handleQuestionCardDoubleTap(event)" class="rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-5 sm:p-7 space-y-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="qTopicBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline text-zinc-600 dark:text-zinc-400"></span>
+              <span id="qStreakBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full border"></span>
             </div>
-            <div class="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 overflow-hidden">
-              <div id="quizProgressBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
-            </div>
+            <button type="button" id="flagQuestionBtn" onclick="toggleFlagCurrent()" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg border transition">
+              ⚑ Đánh dấu [F]
+            </button>
           </div>
 
-          <!-- Question Card -->
-          <div class="rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-5 sm:p-7 space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <span id="qTopicBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline text-zinc-600 dark:text-zinc-400"></span>
-                <span id="qStreakBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full border"></span>
-              </div>
-              <button type="button" id="flagQuestionBtn" onclick="toggleFlagCurrent()" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg border transition">
-                ⚑ Đánh dấu [F]
-              </button>
-            </div>
+          <h2 id="qText" class="text-base sm:text-xl font-bold leading-relaxed"></h2>
 
-            <h2 id="qText" class="text-base sm:text-xl font-bold leading-relaxed"></h2>
-
-            <!-- Optional Hint -->
-            <div id="qHintBox" class="hidden rounded-xl p-3.5 text-xs sm:text-sm border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">
-              <strong>💡 Gợi ý:</strong> <span id="qHintText"></span>
-            </div>
-
-            <!-- Options -->
-            <div id="qOptionsContainer" class="space-y-2.5"></div>
-
-            <!-- Learn Mode Feedback Rationale -->
-            <div id="qLearnFeedback" class="hidden space-y-2.5 pt-2"></div>
-
-            <!-- Footer Controls -->
-            <div class="pt-4 border-t border-zinc-200 dark:border-hairline flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <button type="button" id="qPrevBtn" onclick="goPrevQuestion()" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2 disabled:opacity-40">
-                  ← Trước
-                </button>
-                <button type="button" id="qHintBtn" onclick="toggleHint()" class="hidden px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-amber-500/40 text-amber-500 hover:bg-amber-500/10">
-                  💡 Gợi ý [H]
-                </button>
-              </div>
-              <button type="button" id="qNextBtn" onclick="handleSpaceConfirmOrNext()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black flex items-center gap-1.5">
-                <span id="qNextLabel">Câu tiếp theo →</span>
-                <span class="text-[10px] opacity-75">[Space]</span>
-              </button>
-            </div>
+          <!-- Optional Hint -->
+          <div id="qHintBox" class="hidden rounded-xl p-3.5 text-xs sm:text-sm border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+            <strong>💡 Gợi ý:</strong> <span id="qHintText"></span>
           </div>
 
-          <div class="text-center text-[11px] text-zinc-500">
-            Phím tắt: <strong class="text-zinc-400">A–D / 1–4</strong> chọn đáp án • <strong class="text-zinc-400">Space</strong> xác nhận &amp; sang câu • <strong class="text-zinc-400">Shift + Space</strong> câu trước • <strong class="text-zinc-400">Tab</strong> mở/thu khung câu hỏi
+          <!-- Options -->
+          <div id="qOptionsContainer" class="space-y-2.5"></div>
+
+          <!-- Learn Mode Feedback Rationale -->
+          <div id="qLearnFeedback" class="hidden space-y-2.5 pt-2"></div>
+
+          <!-- Footer Controls -->
+          <div class="pt-4 border-t border-zinc-200 dark:border-hairline flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button type="button" id="qPrevBtn" onclick="goPrevQuestion()" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2 disabled:opacity-40">
+                ← Trước
+              </button>
+              <button type="button" id="qHintBtn" onclick="toggleHint()" class="hidden px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-amber-500/40 text-amber-500 hover:bg-amber-500/10">
+                💡 Gợi ý [H]
+              </button>
+            </div>
+            <button type="button" id="qNextBtn" onclick="handleSpaceConfirmOrNext()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black flex items-center gap-1.5">
+              <span id="qNextLabel">Câu tiếp theo →</span>
+              <span class="text-[10px] opacity-75 hidden sm:inline">[Space]</span>
+            </button>
           </div>
         </div>
 
-        <!-- Collapsed Toggle Button (default state: arrow pointing left) -->
-        <button type="button" id="navCollapsedBtn" onclick="toggleNavDrawer(true)" title="Mở danh sách câu hỏi [Tab]" class="fixed right-3 top-1/2 -translate-y-1/2 z-20 lg:static lg:translate-y-0 lg:sticky lg:top-20 w-10 h-14 rounded-2xl border border-zinc-300 dark:border-hairline bg-white/95 dark:bg-card/95 backdrop-blur hover:border-emerald-500 flex flex-col items-center justify-center gap-0.5 shadow-lg transition">
-          <span class="text-base font-extrabold text-emerald-500 leading-none">←</span>
-          <span id="navCollapsedCount" class="text-[9px] font-bold text-zinc-400">0/0</span>
-        </button>
-
-        <!-- Vertical Question Navigator Panel (hidden by default until Tab) -->
-        <aside id="navDrawerPanel" class="hidden fixed right-3 top-20 bottom-4 z-30 lg:static lg:z-auto w-44 sm:w-48 shrink-0 rounded-2xl border border-zinc-300 dark:border-hairline bg-white dark:bg-card p-3 flex flex-col shadow-2xl lg:shadow-none max-h-[calc(100vh-6rem)]">
-          <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-zinc-200 dark:border-hairline">
-            <div>
-              <div class="text-xs font-extrabold">Danh sách câu</div>
-              <div id="navDrawerStats" class="text-[10px] text-zinc-500">0/0 đã chọn</div>
-            </div>
-            <button type="button" onclick="toggleNavDrawer(false)" title="Thu gọn [Tab]" class="px-2 h-7 rounded-lg border border-zinc-300 dark:border-hairline text-xs font-extrabold hover:border-emerald-500">
-              →
-            </button>
-          </div>
-          <div id="quizNavGrid" class="flex-1 overflow-y-auto grid grid-cols-3 gap-1.5 pr-0.5 content-start"></div>
-        </aside>
+        <div class="hidden sm:block text-center text-[11px] text-zinc-500">
+          <strong class="text-zinc-400">Tab / Bấm ô giờ</strong> hiện/ẩn 2 thanh • <strong class="text-zinc-400">Đúp đáp án</strong> chấm &amp; sang câu • <strong class="text-zinc-400">A–D / 1–4</strong> chọn • <strong class="text-zinc-400">Space</strong> xác nhận/tiếp
+        </div>
       </div>
+
+      <!-- Right Bar / Mobile Bottom Bar: Question Navigator Panel (hidden by default until Tab or clicking timer) -->
+      <aside id="navDrawerPanel" class="hidden fixed bottom-3 left-3 right-3 lg:left-auto lg:right-3 lg:top-14 lg:bottom-4 z-40 lg:w-48 rounded-2xl border border-zinc-300 dark:border-hairline bg-white/95 dark:bg-card/95 backdrop-blur p-3 flex flex-col shadow-2xl max-h-[26dvh] lg:max-h-[calc(100dvh-4.5rem)]">
+        <div class="flex items-center justify-between pb-2 mb-2 border-b border-zinc-200 dark:border-hairline">
+          <div>
+            <div class="text-xs font-extrabold">Danh sách câu</div>
+            <div id="navDrawerStats" class="text-[10px] text-zinc-500">0/0 đã chọn</div>
+          </div>
+          <button type="button" onclick="toggleNavDrawer(false)" title="Thu gọn [Tab]" class="px-2 h-6 rounded-lg border border-zinc-300 dark:border-hairline text-[11px] font-extrabold hover:border-emerald-500">
+            ×
+          </button>
+        </div>
+        <div id="quizNavGrid" class="flex-1 overflow-y-auto grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-3 gap-1.5 pr-0.5 content-start"></div>
+      </aside>
     </section>
 
     <!-- ======== VIEW 5: RESULTS & REVIEW ======== -->
@@ -1029,10 +1036,12 @@
     }
 
     function showView(viewId) {
+      const inQuiz = viewId === 'quizView';
+      document.body.classList.toggle('quiz-locked', inQuiz);
       ['homeView', 'subjectView', 'topicManagerView', 'quizView', 'resultView'].forEach(v => {
         document.getElementById(v).classList.toggle('hidden', v !== viewId);
       });
-      if (viewId !== 'quizView') {
+      if (!inQuiz) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
@@ -2679,14 +2688,15 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
 
     function updateTimerLabel() {
       const el = document.getElementById('quizTimerDisplay');
+      const base = 'fixed top-3 left-3 z-50 font-mono font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl border shadow-lg transition cursor-pointer select-none ';
       if (session.countdownSec > 0) {
         el.textContent = `⏱ ${formatTime(session.countdownSec)}`;
-        el.className = session.countdownSec <= 60
-          ? 'font-mono font-bold text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-500 border border-rose-500/40'
-          : 'font-mono font-bold text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline';
+        el.className = base + (session.countdownSec <= 60
+          ? 'bg-rose-500/20 text-rose-500 border-rose-500/50'
+          : 'bg-white dark:bg-card border-zinc-300 dark:border-hairline hover:border-emerald-500');
       } else {
         el.textContent = formatTime(session.elapsedSec);
-        el.className = 'font-mono font-bold text-xs sm:text-sm px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline';
+        el.className = base + 'bg-white dark:bg-card border-zinc-300 dark:border-hairline hover:border-emerald-500';
       }
     }
 
@@ -2783,8 +2793,10 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       item.options.forEach((opt, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.disabled = reveal;
-        btn.onclick = () => selectQuizOption(idx);
+        if (reveal) {
+          btn.setAttribute('aria-disabled', 'true');
+        }
+        btn.onclick = (e) => handleOptionTap(idx, e);
 
         let cls = 'option-card w-full flex items-start gap-3 p-3.5 sm:p-4 rounded-xl border text-left text-sm sm:text-base font-medium ';
         let badgeCls = 'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ';
@@ -2879,37 +2891,63 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
     }
 
     function centerQuestionInViewport() {
-      const card = document.getElementById('qText')?.closest('.rounded-2xl');
-      if (!card) return;
-      requestAnimationFrame(() => {
-        const headerH = document.querySelector('header')?.offsetHeight || 56;
-        const topBarH = document.querySelector('#quizView .space-y-3')?.offsetHeight || 76;
-        const usableTop = headerH + topBarH + 12;
-        const rect = card.getBoundingClientRect();
-        // Always ensure full question + options frame is visible from the top, even on long/small screens
-        const targetTop = Math.max(0, window.scrollY + rect.top - usableTop);
-        window.scrollTo({ top: targetTop, behavior: 'auto' });
-      });
+      const col = document.getElementById('quizMainColumn');
+      if (col) col.scrollTop = 0;
     }
 
     let navDrawerOpen = false;
 
     window.toggleNavDrawer = (forceState = null) => {
       navDrawerOpen = typeof forceState === 'boolean' ? forceState : !navDrawerOpen;
-      const panel = document.getElementById('navDrawerPanel');
-      const btn = document.getElementById('navCollapsedBtn');
-      const mainCol = document.getElementById('quizMainColumn');
-      const row = document.getElementById('quizLayoutRow');
-      if (navDrawerOpen) {
-        panel.classList.remove('hidden');
-        btn.classList.add('hidden');
-        mainCol.className = 'w-full lg:flex-1 space-y-4 transition-all duration-200';
-        row.className = 'flex flex-col lg:flex-row items-start gap-4 transition-all duration-200';
+      const leftBar = document.getElementById('quizLeftBar');
+      const rightPanel = document.getElementById('navDrawerPanel');
+      if (leftBar) leftBar.classList.toggle('hidden', !navDrawerOpen);
+      if (rightPanel) rightPanel.classList.toggle('hidden', !navDrawerOpen);
+    };
+
+    let lastOptTap = { idx: -1, qIdx: -1, time: 0 };
+
+    async function handleOptionTap(idx) {
+      const now = Date.now();
+      const qIdx = session.currentIndex;
+      const item = session.questions[qIdx];
+      const isDouble = (lastOptTap.idx === idx && lastOptTap.qIdx === qIdx && (now - lastOptTap.time) < 350);
+      lastOptTap = { idx, qIdx, time: now };
+
+      if (session.mode === 'learn') {
+        if (item.confirmed) {
+          if (isDouble) {
+            lastOptTap = { idx: -1, qIdx: -1, time: 0 };
+            goNextQuestion();
+          }
+          return;
+        }
+        item.userPick = idx;
+        if (isDouble) {
+          lastOptTap = { idx: -1, qIdx: -1, time: 0 };
+          await handleSpaceConfirmOrNext();
+          return;
+        }
+        renderQuizQuestion();
       } else {
-        panel.classList.add('hidden');
-        btn.classList.remove('hidden');
-        mainCol.className = 'w-full max-w-3xl mx-auto space-y-4 transition-all duration-200';
-        row.className = 'flex flex-col lg:flex-row items-start justify-center gap-4 transition-all duration-200';
+        // Exam mode: single tap selects; double tap selects and jumps to next question
+        item.userPick = idx;
+        if (isDouble) {
+          lastOptTap = { idx: -1, qIdx: -1, time: 0 };
+          renderQuizQuestion();
+          goNextQuestion();
+          return;
+        }
+        renderQuizQuestion();
+      }
+    }
+
+    window.handleQuestionCardDoubleTap = (e) => {
+      if (e.target.closest('button, details, summary, a')) return;
+      const item = session.questions[session.currentIndex];
+      if (!item) return;
+      if (session.mode === 'learn' && item.confirmed) {
+        goNextQuestion();
       }
     };
 
