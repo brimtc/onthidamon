@@ -456,31 +456,36 @@
           <label class="text-xs font-bold uppercase tracking-wide text-zinc-500">Số lượng câu hỏi</label>
           <span id="setupCountLabel" class="text-xs font-extrabold text-emerald-500">20 câu</span>
         </div>
-        <div class="relative py-2">
-          <div class="absolute left-3 right-3 top-1/2 -translate-y-1/2 h-1 rounded-full bg-zinc-200 dark:bg-zinc-800"></div>
-          <div id="setupCountBarFill" class="absolute left-3 top-1/2 -translate-y-1/2 h-1 rounded-full bg-emerald-500 transition-all duration-150" style="width:0%"></div>
-          <div class="relative grid grid-cols-5">
-            <button type="button" onclick="setSetupCount(20)" data-sc="20" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
-              <span class="sc-dot w-4 h-4 rounded-full border-2 border-emerald-500 bg-emerald-500 transition"></span>
-              <span>20</span>
-            </button>
-            <button type="button" onclick="setSetupCount(30)" data-sc="30" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
-              <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
-              <span>30</span>
-            </button>
-            <button type="button" onclick="setSetupCount(45)" data-sc="45" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
-              <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
-              <span>45</span>
-            </button>
-            <button type="button" onclick="setSetupCount(50)" data-sc="50" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
-              <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
-              <span>50</span>
-            </button>
-            <button type="button" onclick="setSetupCount(60)" data-sc="60" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
-              <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
-              <span>60</span>
-            </button>
+        <div class="flex items-center gap-3">
+          <div class="relative py-2 flex-1">
+            <div class="absolute left-3 right-3 top-1/2 -translate-y-1/2 h-1 rounded-full bg-zinc-200 dark:bg-zinc-800"></div>
+            <div id="setupCountBarFill" class="absolute left-3 top-1/2 -translate-y-1/2 h-1 rounded-full bg-emerald-500 transition-all duration-150" style="width:0%"></div>
+            <div class="relative grid grid-cols-5">
+              <button type="button" onclick="setSetupCount(20)" data-sc="20" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+                <span class="sc-dot w-4 h-4 rounded-full border-2 border-emerald-500 bg-emerald-500 transition"></span>
+                <span>20</span>
+              </button>
+              <button type="button" onclick="setSetupCount(30)" data-sc="30" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+                <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
+                <span>30</span>
+              </button>
+              <button type="button" onclick="setSetupCount(45)" data-sc="45" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+                <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
+                <span>45</span>
+              </button>
+              <button type="button" onclick="setSetupCount(50)" data-sc="50" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+                <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
+                <span>50</span>
+              </button>
+              <button type="button" onclick="setSetupCount(60)" data-sc="60" class="sc-btn flex flex-col items-center gap-1.5 text-xs font-bold">
+                <span class="sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition"></span>
+                <span>60</span>
+              </button>
+            </div>
           </div>
+          <button type="button" id="setupCountAllBtn" onclick="setSetupCount('all')" title="Chọn tất cả câu hỏi (không giới hạn thời gian)" class="shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold border border-zinc-300 dark:border-hairline bg-white dark:bg-card text-zinc-700 dark:text-zinc-200 hover:border-emerald-500 transition">
+            All
+          </button>
         </div>
       </div>
 
@@ -737,6 +742,8 @@
     const TIMER_STEPS = [15, 20, 30, 60, 70];
     let setupCount = 20;
     let setupTimerMin = 15;
+    let setupAllSelected = false;
+    let setupUnlimitedTimer = false;
     let mixQEnabled = true;
     let mixAEnabled = true;
 
@@ -2579,6 +2586,8 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
         ? `Mục: ${state.topics.find(t => t.id === topicIds[0])?.name || ''} (${pool.length} câu)`
         : `${topicIds.length} mục đã chọn (${pool.length} câu)`;
       document.getElementById('setupSourceLabel').textContent = setupScopeLabel;
+      setupAllSelected = false;
+      setupUnlimitedTimer = false;
       setSetupMode('learn');
       setSetupCount(20);
       renderMixButtons();
@@ -2608,8 +2617,36 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
     };
 
     window.setSetupCount = (val) => {
+      const allBtn = document.getElementById('setupCountAllBtn');
+      if (val === 'all') {
+        setupAllSelected = true;
+        setupUnlimitedTimer = true;
+        const poolLen = state.questions.filter(q => setupTargetTopicIds.includes(q.topicId)).length;
+        document.getElementById('setupCountLabel').textContent = `Tất cả (${poolLen} câu)`;
+        document.getElementById('setupCountBarFill').style.width = '92%';
+        document.querySelectorAll('.sc-btn').forEach(b => {
+          const dot = b.querySelector('.sc-dot');
+          dot.className = 'sc-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition';
+          b.className = 'sc-btn flex flex-col items-center gap-1.5 text-xs font-bold text-zinc-500';
+        });
+        if (allBtn) {
+          allBtn.className = 'shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold border border-emerald-500 bg-emerald-500 text-black transition shadow';
+        }
+        // Unlimited timer
+        document.getElementById('setupTimerLabel').textContent = 'Không giới hạn';
+        document.getElementById('setupTimerBarFill').style.width = '0%';
+        document.querySelectorAll('.st-btn').forEach(b => {
+          const dot = b.querySelector('.st-dot');
+          dot.className = 'st-dot w-4 h-4 rounded-full border-2 border-zinc-400 bg-white dark:bg-obsidian transition';
+          b.className = 'st-btn flex flex-col items-center gap-1.5 text-xs font-bold text-zinc-500';
+        });
+        return;
+      }
+
       const idx = COUNT_STEPS.indexOf(Number(val));
       if (idx === -1) return;
+      setupAllSelected = false;
+      setupUnlimitedTimer = false;
       setupCount = COUNT_STEPS[idx];
       document.getElementById('setupCountLabel').textContent = `${setupCount} câu`;
       document.getElementById('setupCountBarFill').style.width = `${(idx / (COUNT_STEPS.length - 1)) * 92}%`;
@@ -2623,12 +2660,16 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
           b.className = 'sc-btn flex flex-col items-center gap-1.5 text-xs font-bold text-zinc-500';
         }
       });
+      if (allBtn) {
+        allBtn.className = 'shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold border border-zinc-300 dark:border-hairline bg-white dark:bg-card text-zinc-700 dark:text-zinc-200 hover:border-emerald-500 transition';
+      }
       setSetupTimer(TIMER_STEPS[idx]);
     };
 
     window.setSetupTimer = (min) => {
       const idx = TIMER_STEPS.indexOf(Number(min));
       if (idx === -1) return;
+      setupUnlimitedTimer = false;
       setupTimerMin = TIMER_STEPS[idx];
       document.getElementById('setupTimerLabel').textContent = `${setupTimerMin} phút`;
       document.getElementById('setupTimerBarFill').style.width = `${(idx / (TIMER_STEPS.length - 1)) * 92}%`;
@@ -2673,8 +2714,8 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
 
     window.confirmStartQuiz = () => {
       const pool = state.questions.filter(q => setupTargetTopicIds.includes(q.topicId));
-      const limit = Math.min(setupCount, pool.length);
-      const timerMin = setupMode === 'exam' ? setupTimerMin : 0;
+      const limit = setupAllSelected ? pool.length : Math.min(setupCount, pool.length);
+      const timerMin = (setupMode === 'exam' && !setupUnlimitedTimer) ? setupTimerMin : 0;
       closeModal('quizSetupModal');
       startSession(pool, limit, setupMode, setupScopeLabel, timerMin, false);
     };
