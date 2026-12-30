@@ -416,7 +416,7 @@
 
   <!-- 1. QUIZ SETUP MODAL -->
   <div id="quizSetupModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-2xl border border-zinc-300 dark:border-hairline bg-white dark:bg-card p-5 sm:p-6 space-y-5 fade-in">
+    <div class="w-full max-w-2xl rounded-2xl border border-zinc-300 dark:border-hairline bg-white dark:bg-card p-5 sm:p-6 space-y-5 fade-in">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-extrabold">Thiết lập bài ôn tập</h3>
         <button type="button" onclick="closeModal('quizSetupModal')" class="px-2.5 h-8 rounded-lg border border-zinc-300 dark:border-hairline font-bold text-xs flex items-center gap-1">× <span class="text-[10px] opacity-60">[Esc]</span></button>
@@ -437,8 +437,9 @@
         </div>
       </div>
 
-      <!-- Thanh ngang số lượng câu hỏi -->
-      <div class="space-y-2">
+      <div id="setupSlidersGrid" class="grid grid-cols-1 gap-4">
+      <!-- Thanh ngang số lượng câu hỏi (đẩy sang trái) -->
+      <div class="space-y-2 rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian/70 p-3.5 text-left">
         <div class="flex items-center justify-between">
           <label class="text-xs font-bold uppercase tracking-wide text-zinc-500">Số lượng câu hỏi</label>
           <span id="setupCountLabel" class="text-xs font-extrabold text-emerald-500">20 câu</span>
@@ -503,6 +504,7 @@
             </button>
           </div>
         </div>
+      </div>
       </div>
 
       <!-- Nút bật tắt mix Q và mix A -->
@@ -2496,10 +2498,12 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
         learnBtn.className = 'p-3 rounded-xl border border-emerald-500 bg-emerald-500/10 text-emerald-500 text-left transition';
         examBtn.className = 'p-3 rounded-xl border border-zinc-300 dark:border-hairline text-left transition opacity-70';
         document.getElementById('setupTimerBlock').classList.add('hidden');
+        document.getElementById('setupSlidersGrid').className = 'grid grid-cols-1 gap-4';
       } else {
         examBtn.className = 'p-3 rounded-xl border border-sky-500 bg-sky-500/10 text-sky-400 text-left transition';
         learnBtn.className = 'p-3 rounded-xl border border-zinc-300 dark:border-hairline text-left transition opacity-70';
         document.getElementById('setupTimerBlock').classList.remove('hidden');
+        document.getElementById('setupSlidersGrid').className = 'grid grid-cols-1 md:grid-cols-2 gap-3.5';
       }
     };
 
@@ -2829,6 +2833,27 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       }
 
       renderQuizNavGrid();
+      centerQuestionInViewport();
+    }
+
+    function centerQuestionInViewport() {
+      const card = document.getElementById('qText')?.closest('.rounded-2xl');
+      if (!card) return;
+      requestAnimationFrame(() => {
+        const headerH = document.querySelector('header')?.offsetHeight || 56;
+        const topBarH = document.querySelector('#quizView .space-y-3')?.offsetHeight || 76;
+        const usableTop = headerH + topBarH + 12;
+        const usableHeight = window.innerHeight - usableTop;
+        const rect = card.getBoundingClientRect();
+        const desiredTop = usableTop + Math.max(0, (usableHeight - rect.height) / 2);
+        const delta = rect.top - desiredTop;
+        if (Math.abs(delta) > 8) {
+          window.scrollTo({
+            top: Math.max(0, window.scrollY + delta),
+            behavior: 'smooth'
+          });
+        }
+      });
     }
 
     let navDrawerOpen = false;
