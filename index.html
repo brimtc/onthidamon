@@ -2019,11 +2019,28 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       const entries = [];
 
       // Flatten inline options ("A. ...   B. ...   C. ...   D. ...")
+      // VÀ tự tách nếu "Giải thích:", "Đáp án:", "Gợi ý:" bị dính cùng dòng với đáp án D
       for (const e of rawEntries) {
         const t = String(e.text || '').replace(/\u00A0/g, ' ').trim();
         if (!t) continue;
         const parts = splitInlineOptions({ ...e, text: t });
-        parts.forEach(p => entries.push(p));
+        parts.forEach(p => {
+          const splitInlineMeta = p.text.split(/(?=\s+(?:giải\s*thích(?:\s*chung|\s*đúng|\s*chi\s*tiết)?|đáp\s*án(?:\s*đúng)?|gợi\s*ý|explanation|rationale|hint)\s*[:\.\-])/i);
+          if (splitInlineMeta.length > 1) {
+            splitInlineMeta.forEach((seg, idx) => {
+              const s = seg.trim();
+              if (!s) return;
+              entries.push({
+                ...p,
+                text: s,
+                letterStyled: idx === 0 ? p.letterStyled : false,
+                textStyled: idx === 0 ? p.textStyled : false
+              });
+            });
+          } else {
+            entries.push(p);
+          }
+        });
       }
 
       const items = [];
