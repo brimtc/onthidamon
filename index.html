@@ -2113,13 +2113,87 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
           : null;
         if (qExplicitM || qNumOnlyM) {
           if (cur) pendingQs.push(cur);
-          
+          const m = qExplicitM || qNumOnlyM;
+          const parsedNum = m[1] ? parseInt(m[1], 10) : ++autoQNum;
+          if (parsedNum > autoQNum) autoQNum = parsedNum;
+          cur = {
+            qNum: parsedNum,
+            topic: currentTopic,
+            question: m[2].trim(),
+            hint: '',
+            generalRationale: '',
+            explicitLetter: '',
+            options: []
+          };
+          lastOpt = null;
+          continue;
+        }
+
+        if (cur) {
+          // Explicit answer line: "Đáp án: B", "ĐA: C", "Answer: A"
+          const ansM = line.match(/^(?:đáp\s*án(?:\s*đúng)?|da|answer|key)\s*[:\-\.]?\s*(?:đáp\s*án\s*)?([A-F])\s*[\.\)]?$/i);
+          if (ansM) {
+            cur.explicitLetter = ansM[1].toLowerCase();
+            lastOpt = null;
+            continue;
+          }
+
+          // Hint line
+          const hintM = line.match(/^(?:gợi\s*ý|hint)\s*[:\-]\s*(.+)$/i);
+          if (hintM) {
+            cur.hint = hintM[1].trim();
+            lastOpt = null;
+            continue;
+          }
+
+          // Explanation line
+          const expM = line.match(/^(?:giải\s*thích|hdg|hướng\s*dẫn\s*giải|explanation|rationale)\s*[:\-]\s*(.+)$/i);
+          if (expM) {
+            cur.generalRationale = cur.generalRationale
+              ? cur.generalRationale + '\n' + expM[1].trim()
+              : expM[1].trim();
+            lastOpt = null;
+            continue;
+          }
+
+          // Option line: "A. ...", "*A. ...", "A*. ...", "[x] B. ...", "✓ C. ..."
+          const optM = line.match(/^(?:(\*|\[x\]|✓|✔)\s*)?([A-F])(\*?)\s*[\.\):]\s*(.+)$/i);
+          if (optM) {
+            let isCorrect = Boolean(optM[1] || optM[3]);
+            let optText = optM[4].trim();
+            if (/\s*(\((?:đúng|dung|correct)\)|\[x\]|✓|✔)\s*$/i.test(optText)) {
+              isCorrect = true;
+              optText = optText.replace(/\s*(\((?:đúng|dung|correct)\)|\[x\]|✓|✔)\s*$/i, '').trim();
+            }
+            const optObj = {
+              letter: optM[2].toLowerCase(),
+              text: optText,
+              isCorrect,
+              rationale: '',
+              letterStyled: Boolean(entry.letterStyled),
+              textStyled: Boolean(entry.textStyled)
+            };
+            cur.options.push(optObj);
+            lastOpt = optObj;
+            continue;
+          }
+
+          // Continuation line (multi-line question or option)
+          if (lastOpt) {
+            lastOpt.text += ' ' + line;
+            if (entry.textStyled) lastOpt.textStyled = true;
+          } else if (cur.options.length === 0) {
+            cur.question += ' ' + line;
+          }
+        }
+      }
+      if (cur) pendingQs.push(cur);
+
       // Finalize all questions once the entire document (including any end-of-file answer key) is scanned
       pendingQs.forEach(finalizeQuestion);
 
       return { items, errors };
     }
-
     // ---- Detect bold / underline in a Word HTML element ----
     function extractStyledDocxEntry(el) {
       const fullText = (el.textContent || '').replace(/\u00A0/g, ' ').trim();
