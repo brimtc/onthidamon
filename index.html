@@ -269,6 +269,14 @@
           </div>
         </div>
 
+        <div id="topicSourcesPanel" class="space-y-2 pt-3 border-t border-zinc-200 dark:border-hairline">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-extrabold uppercase tracking-wide text-zinc-500">📎 File đã nạp trong mục này</div>
+            <button type="button" id="clearSourceFilterBtn" onclick="setActiveSourceFilter('')" class="hidden text-[11px] font-bold text-emerald-500 hover:underline">Xem tất cả câu</button>
+          </div>
+          <div id="topicSourcesList" class="space-y-1.5"></div>
+        </div>
+
         <input id="questionSearchInput" type="text" oninput="renderManagerQuestions()" placeholder="🔍 Tìm kiếm câu hỏi hoặc đáp án..." class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline focus:outline-none focus:border-emerald-500" />
       </div>
 
@@ -726,6 +734,8 @@
     // UI Context
     let activeSubjectId = null;
     let activeTopicId = null;
+    let activeSourceFilter = '';
+    let lastTextareaSourceName = '';
     let selectedTopicIds = new Set();
     let setupTargetTopicIds = [];
     let setupScopeLabel = '';
@@ -1336,8 +1346,168 @@
     // =========================================================================
     // 6. TOPIC QUESTIONS MANAGER (VIEW / SEARCH / EDIT / DELETE)
     // =========================================================================
+    const LEGACY_SOURCE_ID = '__legacy__';
+    const LEGACY_SOURCE_NAME = 'Dữ liệu cũ (chưa gắn file)';
+
+    function getQuestionSources(q) {
+      if (Array.isArray(q.sources) && q.sources.length > 0) return q.sources;
+      return [{ id: LEGACY_SOURCE_ID, name: LEGACY_SOURCE_NAME, addedAt: 0 }];
+    }
+
+    function formatShortDateTime(ts) {
+      if (!ts) return '';
+      try {
+        const d = new Date(ts);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      } catch {
+        return '';
+      }
+    }
+
+    function renderTopicSourcesList(tQs) {
+      const box = document.getElementById('topicSourcesList');
+      const clearBtn = document.getElementById('clearSourceFilterBtn');
+      if (!box) return;
+
+      const sourceMap = new Map();
+      tQs.forEach(q => {
+        const qSources = getQuestionSources(q);
+        const isShared = qSources.length > 1;
+        qSources.forEach(s => {
+          if (!sourceMap.has(s.id)) {
+            sourceMap.set(s.id, {
+              id: s.id,
+              name: s.name || LEGACY_SOURCE_NAME,
+              addedAt: s.addedAt || 0,
+              count: 0,
+              sharedCount: 0
+            });
+          }
+          const entry = sourceMap.get(s.id);
+          entry.count++;
+          if (isShared) entry.sharedCount++;
+          if ((s.addedAt || 0) > entry.addedAt) entry.addedAt = s.addedAt || 0;
+        });
+      });
+
+      if (activeSourceFilter && !sourceMap.has(activeSourceFilter)) {
+        activeSourceFilter = '';
+      }
+      if (clearBtn) clearBtn.classList.toggle('hidden', !activeSourceFilter);
+
+      const entries = Array.from(sourceMap.values()).sort((a, b) => {
+        if (a.id === LEGACY_SOURCE_ID) return 1;
+        if (b.id === LEGACY_SOURCE_ID) return -1;
+        return (b.addedAt || 0) - (a.addedAt || 0);
+      });
+
+      if (entries.length === 0) {
+        box.innerHTML = '<div class="text-xs text-zinc-500">Chưa có file nào trong mục này.</div>';
+        return;
+      }
+
+      box.innerHTML = entries.map(entry => {
+        const isActive = activeSourceFilter === entry.id;
+        const dtStr = entry.addedAt ? ` • ${formatShortDateTime(entry.addedAt)}` : '';
+        const sharedStr = entry.sharedCount > 0 ? ` (${entry.sharedCount} câu trùng file khác)` : '';
+        return `
+          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs transition ${isActive ? 'border-emerald-500 bg-emerald-500/10' : 'border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian'}">
+            <div class="min-w-0 flex-1">
+              <div class="font-bold truncate">${escapeHtml(entry.name)}</div>
+              <div class="text-[11px] text-zinc-500">${entry.count} câu${sharedStr}${dtStr}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="setActiveSourceFilter('${escapeAttr(entry.id)}')" class="px-2.5 py-1 rounded-lg font-bold border transition ${isActive ? 'bg-emerald-500 text-black border-emerald-500' : 'border-zinc-300 dark:border-hairline hover:bg-zinc-200 dark:hover:bg-card2'}">
+                ${isActive ? 'Đang lọc' : 'Lọc xem'}
+              </button>
+              <button type="button" onclick="confirmRemoveSource('${escapeAttr(activeTopicId)}', '${escapeAttr(entry.id)}')" class="px-2.5 py-1 rounded-lg font-bold border border-rose-500/40 text-rose-500 hover:bg-rose-500/10">
+                Gỡ file
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.setActiveSourceFilter = (sourceId) => {
+      activeSourceFilter = (activeSourceFilter === sourceId && sourceId !== '') ? '' : sourceId;
+      renderManagerQuestions();
+    };
+
+    window.confirmRemoveSource = (topicId, sourceId) => {
+      const tQs = state.questions.filter(q => q.topicId === topicId);
+      let sourceName = LEGACY_SOURCE_NAME;
+      let deleteCount = 0;
+      let keepSharedCount = 0;
+
+      tQs.forEach(q => {
+        const qSources = getQuestionSources(q);
+        const found = qSources.find(s => s.id === sourceId);
+        if (!found) return;
+        sourceName = found.name || sourceName;
+        if (qSources.length <= 1) deleteCount++;
+        else keepSharedCount++;
+      });
+
+      if (deleteCount === 0 && keepSharedCount === 0) return;
+
+      const msgParts = [];
+      if (deleteCount > 0) msgParts.push(`Xóa vĩnh viễn ${deleteCount} câu hỏi (kèm lịch sử đúng/sai)`);
+      if (keepSharedCount > 0) msgParts.push(`Giữ lại ${keepSharedCount} câu trùng vì vẫn còn nằm ở file khác`);
+
+      openDialog({
+        title: `Gỡ file "${sourceName}"?`,
+        message: msgParts.join('. ') + '.',
+        confirmText: 'Gỡ file',
+        danger: true,
+        onConfirm: async () => {
+          const deletedIds = [];
+          const nextQuestions = [];
+          for (const q of state.questions) {
+            if (q.topicId !== topicId) {
+              nextQuestions.push(q);
+              continue;
+            }
+            const qSources = getQuestionSources(q);
+            const hasSource = qSources.some(s => s.id === sourceId);
+            if (!hasSource) {
+              nextQuestions.push(q);
+              continue;
+            }
+            const remaining = qSources.filter(s => s.id !== sourceId);
+            if (remaining.length === 0) {
+              deletedIds.push(q.id);
+            } else {
+              q.sources = remaining;
+              nextQuestions.push(q);
+            }
+          }
+
+          state.questions = nextQuestions;
+          for (const qid of deletedIds) {
+            if (state.progress[qid]) delete state.progress[qid];
+          }
+          if (activeSourceFilter === sourceId) activeSourceFilter = '';
+
+          saveLocalCache();
+          await syncTopicQuestionsToCloud(topicId);
+          for (const qid of deletedIds) {
+            await removeDoc('progress', qid);
+          }
+
+          renderManagerQuestions();
+          const toastParts = [`Đã gỡ "${sourceName}"`];
+          if (deletedIds.length > 0) toastParts.push(`xóa ${deletedIds.length} câu`);
+          if (keepSharedCount > 0) toastParts.push(`giữ ${keepSharedCount} câu trùng`);
+          showToast(toastParts.join(' • '));
+        }
+      });
+    };
+
     window.openTopicManager = (tid) => {
       activeTopicId = tid;
+      activeSourceFilter = '';
       document.getElementById('questionSearchInput').value = '';
       renderManagerQuestions();
       showView('topicManagerView');
@@ -1349,9 +1519,15 @@
       const qTerm = normalizeText(document.getElementById('questionSearchInput').value);
 
       const tQs = state.questions.filter(q => q.topicId === t.id);
-      const filtered = qTerm
-        ? tQs.filter(q => normalizeText(q.question).includes(qTerm) || q.options.some(o => normalizeText(o.text).includes(qTerm)))
-        : tQs;
+      renderTopicSourcesList(tQs);
+
+      let filtered = tQs;
+      if (activeSourceFilter) {
+        filtered = filtered.filter(q => getQuestionSources(q).some(s => s.id === activeSourceFilter));
+      }
+      if (qTerm) {
+        filtered = filtered.filter(q => normalizeText(q.question).includes(qTerm) || q.options.some(o => normalizeText(o.text).includes(qTerm)));
+      }
 
       document.getElementById('managerTopicTitle').textContent = t.name;
       document.getElementById('managerHeading').textContent = t.name;
@@ -1366,9 +1542,11 @@
       list.innerHTML = '';
       filtered.forEach((q, idx) => {
         const prog = state.progress[q.id];
+        const qSources = getQuestionSources(q);
         const card = document.createElement('div');
         card.className = 'rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-4 space-y-2';
         const correctOpt = q.options.find(o => o.isCorrect);
+        const sourceBadges = qSources.map(s => `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline text-zinc-500">${escapeHtml(s.name)}</span>`).join(' ');
         card.innerHTML = `
           <div class="flex items-start justify-between gap-2">
             <div class="text-sm font-bold leading-snug"><span class="text-zinc-500 mr-1">${idx + 1}.</span>${escapeHtml(q.question)}</div>
@@ -1379,6 +1557,7 @@
             </div>
           </div>
           <div class="text-xs text-emerald-500"><strong>Đáp án đúng:</strong> ${escapeHtml(correctOpt ? correctOpt.text : '')}</div>
+          <div class="flex flex-wrap items-center gap-1 pt-0.5">${sourceBadges}</div>
         `;
         list.appendChild(card);
       });
@@ -1445,8 +1624,10 @@
         danger: true,
         onConfirm: async () => {
           state.questions = state.questions.filter(x => x.id !== qid);
+          if (state.progress[qid]) delete state.progress[qid];
           saveLocalCache();
           await syncTopicQuestionsToCloud(q.topicId);
+          await removeDoc('progress', qid);
           renderManagerQuestions();
           showToast('Đã xóa câu hỏi.');
         }
@@ -1520,6 +1701,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
     };
 
     window.onImportTextareaInput = () => {
+      lastTextareaSourceName = '';
       if (pendingFileResult) {
         pendingFileResult = null;
         updateImportFileBadge('');
@@ -2344,7 +2526,16 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
           }
 
           if (parsed) {
-            combinedItems.push(...(parsed.items || []));
+            const fileSourceId = genId('src');
+            const fileAddedAt = Date.now();
+            (parsed.items || []).forEach(item => {
+              combinedItems.push({
+                ...item,
+                _sourceId: fileSourceId,
+                _sourceName: file.name,
+                _addedAt: fileAddedAt
+              });
+            });
             (parsed.errors || []).forEach(err => {
               combinedErrors.push(files.length > 1 ? `[${file.name}] ${err}` : err);
             });
@@ -2367,6 +2558,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
         if (onlyExt === 'json' || onlyExt === 'txt' || onlyExt === 'md') {
           const text = await files[0].text();
           pendingFileResult = null;
+          lastTextareaSourceName = files[0].name;
           updateImportFileBadge('');
           document.getElementById('importJsonTextarea').value = text;
           previewImportJson();
@@ -2393,8 +2585,8 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       if (res.valid.length === 0) return showToast(res.errors[0] || 'Không có câu hỏi hợp lệ nào để lưu.');
 
       const skipDup = document.getElementById('skipDuplicatesToggle').checked;
-      const toInsert = skipDup ? res.valid.filter(v => !v.isDup) : res.valid;
-      if (toInsert.length === 0) return showToast('Tất cả các câu đều bị trùng và đã được bỏ qua!');
+      const toProcess = res.valid;
+      if (toProcess.length === 0) return showToast('Không có câu hỏi hợp lệ nào để lưu.');
 
       // Pre-validate subject & topic BEFORE creating any new Subject/Topic (prevents orphan entries)
       let sid = document.getElementById('importSubjectSelect').value;
@@ -2404,7 +2596,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       const selectedTid = document.getElementById('importTopicSelect').value;
       const newTName = document.getElementById('importNewTopicInput').value.trim();
       if (!selectedTid && !newTName) {
-        const missingTopicItem = toInsert.find(item => !item.topic);
+        const missingTopicItem = toProcess.find(item => !item.topic);
         if (missingTopicItem) {
           return showToast('Vui lòng chọn Mục/Chủ đề, nhập tên mục mới, hoặc điền cột/dòng Chủ đề trong file.');
         }
@@ -2434,9 +2626,30 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
 
       const touchedTopicIds = new Set();
       const added = [];
+      let linkedDupCount = 0;
       const topicCache = new Map();
+      const defaultPasteSourceId = genId('src');
+      const defaultPasteAddedAt = Date.now();
+      const defaultPasteName = lastTextareaSourceName || `Dán thủ công (${formatShortDateTime(defaultPasteAddedAt)})`;
 
-      for (const item of toInsert) {
+      const existingLookup = new Map();
+      state.questions.forEach(q => {
+        existingLookup.set(`${q.topicId}::${normalizeText(q.question)}`, q);
+      });
+
+      const attachSourceIfMissing = (qObj, srcInfo) => {
+        if (!Array.isArray(qObj.sources) || qObj.sources.length === 0) {
+          qObj.sources = [{ id: LEGACY_SOURCE_ID, name: LEGACY_SOURCE_NAME, addedAt: 0 }];
+        }
+        const exists = qObj.sources.some(s => s.id === srcInfo.id || (s.name === srcInfo.name && s.addedAt === srcInfo.addedAt));
+        if (!exists) {
+          qObj.sources.push(srcInfo);
+          return true;
+        }
+        return false;
+      };
+
+      for (const item of toProcess) {
         let tid = forcedTid;
         if (!tid) {
           const normT = normalizeText(item.topic);
@@ -2453,30 +2666,58 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
             topicCache.set(normT, tid);
           }
         }
-        touchedTopicIds.add(tid);
-        added.push({
+
+        const srcInfo = {
+          id: item._sourceId || defaultPasteSourceId,
+          name: item._sourceName || defaultPasteName,
+          addedAt: item._addedAt || defaultPasteAddedAt
+        };
+        const qKey = `${tid}::${normalizeText(item.question)}`;
+        const existingQ = existingLookup.get(qKey);
+
+        if (skipDup && existingQ) {
+          if (attachSourceIfMissing(existingQ, srcInfo)) {
+            linkedDupCount++;
+            touchedTopicIds.add(tid);
+          }
+          continue;
+        }
+
+        const newQ = {
           id: genId('q'),
           subjectId: sid,
           topicId: tid,
           question: item.question,
           hint: item.hint || '',
-          options: item.options
-        });
+          options: item.options,
+          sources: [srcInfo]
+        };
+        added.push(newQ);
+        existingLookup.set(qKey, newQ);
+        touchedTopicIds.add(tid);
       }
 
-      state.questions.push(...added);
+      if (added.length === 0 && linkedDupCount === 0) {
+        return showToast('Tất cả các câu đều bị trùng và đã có sẵn trong file này!');
+      }
+
+      if (added.length > 0) state.questions.push(...added);
       saveLocalCache();
       for (const tid of touchedTopicIds) {
         await syncTopicQuestionsToCloud(tid);
       }
 
       document.getElementById('importJsonTextarea').value = '';
+      lastTextareaSourceName = '';
       pendingFileResult = null;
       updateImportFileBadge('');
       closeModal('importModal');
       refreshCurrentView();
-      const skipMsg = res.errors.length > 0 ? ` (bỏ qua ${res.errors.length} dòng lỗi)` : '';
-      showToast(`Đã nạp thành công ${added.length} câu hỏi vào ${touchedTopicIds.size} mục${skipMsg}!`);
+      const parts = [];
+      if (added.length > 0) parts.push(`thêm mới ${added.length} câu`);
+      if (linkedDupCount > 0) parts.push(`gắn thêm nguồn cho ${linkedDupCount} câu trùng`);
+      if (res.errors.length > 0) parts.push(`bỏ qua ${res.errors.length} dòng lỗi`);
+      showToast(`Đã nạp: ${parts.join(', ')}!`);
     };
 
     // =========================================================================
