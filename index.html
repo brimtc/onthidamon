@@ -285,92 +285,112 @@
 
     <!-- ======== VIEW 4: QUIZ PLAYER ======== -->
     <section id="quizView" class="hidden fade-in fixed inset-0 z-40 bg-[#f4f4f5] dark:bg-obsidian overflow-hidden flex items-center justify-center p-3 sm:p-5">
-      <!-- Fixed Top-Left Timer Box (Always visible; click/tap to toggle both sidebars) -->
+      <!-- Fixed Top-Left Timer Box (Always visible; click/tap to toggle right stacked drawer) -->
       <button type="button" id="quizTimerDisplay" onclick="toggleNavDrawer()" title="Bấm để hiện/ẩn thanh công cụ & danh sách câu [Tab]" class="fixed top-3 left-3 z-50 font-mono font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl bg-white dark:bg-card border border-zinc-300 dark:border-hairline hover:border-emerald-500 shadow-lg transition cursor-pointer select-none">00:00</button>
 
-      <!-- Left Bar (below timer on desktop, top bar on mobile) — hidden by default until Tab or clicking timer -->
-      <aside id="quizLeftBar" class="hidden fixed top-14 left-3 right-3 lg:right-auto lg:w-60 z-40 rounded-2xl border border-zinc-300 dark:border-hairline bg-white/95 dark:bg-card/95 backdrop-blur p-3.5 shadow-2xl space-y-3">
-        <div class="flex flex-wrap lg:flex-col items-center lg:items-stretch justify-between gap-2 text-xs sm:text-sm">
-          <div class="flex items-center justify-between gap-2">
-            <span id="quizModeBadge" class="px-2.5 py-1 rounded-full font-bold text-[11px]"></span>
-            <span id="quizProgressLabel" class="font-bold">Câu 1 / 10</span>
-          </div>
-          <div class="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 overflow-hidden">
-            <div id="quizProgressBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
-          </div>
-          <div class="flex items-center gap-2 lg:pt-1">
-            <button type="button" id="quizSubmitBtn" onclick="requestSubmitExam()" class="hidden flex-1 px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black">
-              Nộp bài
-            </button>
-            <button type="button" onclick="confirmExitQuiz()" class="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">
-              Thoát <span class="text-[10px] opacity-60 hidden sm:inline">[Esc]</span>
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      <!-- Center Question Column (always centered, locked against page scroll/swipe) -->
-      <div id="quizMainColumn" class="w-full max-w-3xl max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain space-y-3 py-1">
-        <!-- Question Card -->
-        <div id="quizQuestionCard" ondblclick="handleQuestionCardDoubleTap(event)" class="rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-5 sm:p-7 space-y-5 shadow-xl">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <span id="qTopicBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline text-zinc-600 dark:text-zinc-400"></span>
-              <span id="qStreakBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full border"></span>
-            </div>
-            <button type="button" id="flagQuestionBtn" onclick="toggleFlagCurrent()" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg border transition">
-              ⚑ Đánh dấu [F]
-            </button>
-          </div>
-
-          <h2 id="qText" class="text-base sm:text-xl font-bold leading-relaxed"></h2>
-
-          <!-- Optional Hint -->
-          <div id="qHintBox" class="hidden rounded-xl p-3.5 text-xs sm:text-sm border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">
-            <strong>💡 Gợi ý:</strong> <span id="qHintText"></span>
-          </div>
-
-          <!-- Options -->
-          <div id="qOptionsContainer" class="space-y-2.5"></div>
-
-          <!-- Learn Mode Feedback Rationale -->
-          <div id="qLearnFeedback" class="hidden space-y-2.5 pt-2"></div>
-
-          <!-- Footer Controls -->
-          <div class="pt-4 border-t border-zinc-200 dark:border-hairline flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <button type="button" id="qPrevBtn" onclick="goPrevQuestion()" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2 disabled:opacity-40">
-                ← Trước
-              </button>
-              <button type="button" id="qHintBtn" onclick="toggleHint()" class="hidden px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-amber-500/40 text-amber-500 hover:bg-amber-500/10">
-                💡 Gợi ý [H]
+      <!-- Main Quiz Layout Wrapper: centered by default; splits left/right on desktop when explanation is shown -->
+      <div id="quizLayoutWrapper" class="w-full max-w-3xl h-full flex items-center justify-center gap-4 lg:gap-5 pt-11 pb-2 lg:py-4 transition-all duration-200">
+        <!-- Question Column -->
+        <div id="quizMainColumn" class="w-full max-w-3xl max-h-full overflow-y-auto overscroll-contain space-y-3 py-1 transition-all duration-200">
+          <!-- Question Card -->
+          <div id="quizQuestionCard" ondblclick="handleQuestionCardDoubleTap(event)" class="rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-5 sm:p-7 space-y-5 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="qTopicBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-obsidian border border-zinc-200 dark:border-hairline text-zinc-600 dark:text-zinc-400"></span>
+                <span id="qStreakBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full border"></span>
+              </div>
+              <button type="button" id="flagQuestionBtn" onclick="toggleFlagCurrent()" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg border transition">
+                ⚑ Đánh dấu [F]
               </button>
             </div>
-            <button type="button" id="qNextBtn" onclick="handleSpaceConfirmOrNext()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black flex items-center gap-1.5">
-              <span id="qNextLabel">Câu tiếp theo →</span>
-              <span class="text-[10px] opacity-75 hidden sm:inline">[Space]</span>
-            </button>
+
+            <h2 id="qText" class="text-base sm:text-xl font-bold leading-relaxed"></h2>
+
+            <!-- Optional Hint -->
+            <div id="qHintBox" class="hidden rounded-xl p-3.5 text-xs sm:text-sm border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300">
+              <strong>💡 Gợi ý:</strong> <span id="qHintText"></span>
+            </div>
+
+            <!-- Options -->
+            <div id="qOptionsContainer" class="space-y-2.5"></div>
+
+            <!-- Compact mastery note (only shown when streak/wrong-list changes) -->
+            <div id="qMasteryNoteBox" class="hidden text-xs font-bold px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-500"></div>
+
+            <!-- Footer Controls -->
+            <div class="pt-4 border-t border-zinc-200 dark:border-hairline flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" id="qPrevBtn" onclick="goPrevQuestion()" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2 disabled:opacity-40">
+                  ← Trước
+                </button>
+                <button type="button" id="qHintBtn" onclick="toggleHint()" class="hidden px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-amber-500/40 text-amber-500 hover:bg-amber-500/10">
+                  💡 Gợi ý [H]
+                </button>
+                <button type="button" id="mobileShowExpBtn" onclick="toggleMobileExplanation(true)" class="hidden lg:hidden px-3.5 py-2.5 rounded-xl text-xs font-bold border border-emerald-500/40 bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25">
+                  Xem giải thích
+                </button>
+              </div>
+              <button type="button" id="qNextBtn" onclick="handleSpaceConfirmOrNext()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black flex items-center gap-1.5">
+                <span id="qNextLabel">Câu tiếp theo →</span>
+                <span class="text-[10px] opacity-75 hidden sm:inline">[Space]</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="hidden sm:block text-center text-[11px] text-zinc-500">
+            <strong class="text-zinc-400">Tab / Bấm ô giờ</strong> hiện/ẩn thanh phải • <strong class="text-zinc-400">Đúp đáp án</strong> chấm &amp; sang câu • <strong class="text-zinc-400">A–D / 1–4</strong> chọn • <strong class="text-zinc-400">Space</strong> xác nhận/tiếp
           </div>
         </div>
 
-        <div class="hidden sm:block text-center text-[11px] text-zinc-500">
-          <strong class="text-zinc-400">Tab / Bấm ô giờ</strong> hiện/ẩn 2 thanh • <strong class="text-zinc-400">Đúp đáp án</strong> chấm &amp; sang câu • <strong class="text-zinc-400">A–D / 1–4</strong> chọn • <strong class="text-zinc-400">Space</strong> xác nhận/tiếp
-        </div>
+        <!-- Explanation Panel (Desktop: docked right beside question; Mobile: overlay modal with "Ẩn" button) -->
+        <aside id="quizExplanationPanel" class="hidden z-30 rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-5 shadow-xl overflow-y-auto overscroll-contain max-h-full lg:w-[44%] lg:max-w-xl flex-col gap-3">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-zinc-200 dark:border-hairline shrink-0">
+            <div class="text-sm font-extrabold text-emerald-500">📖 Giải thích</div>
+            <button type="button" onclick="toggleMobileExplanation(false)" class="lg:hidden px-3 py-1 rounded-lg text-xs font-bold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">
+              Ẩn
+            </button>
+          </div>
+          <div id="quizExplanationContent" class="space-y-3 text-xs sm:text-sm leading-relaxed text-zinc-700 dark:text-zinc-200"></div>
+        </aside>
       </div>
 
-      <!-- Right Bar / Mobile Bottom Bar: Question Navigator Panel (hidden by default until Tab or clicking timer) -->
-      <aside id="navDrawerPanel" class="hidden fixed bottom-3 left-3 right-3 lg:left-auto lg:right-3 lg:top-14 lg:bottom-4 z-40 lg:w-48 rounded-2xl border border-zinc-300 dark:border-hairline bg-white/95 dark:bg-card/95 backdrop-blur p-3 flex flex-col shadow-2xl max-h-[26dvh] lg:max-h-[calc(100dvh-4.5rem)]">
-        <div class="flex items-center justify-between pb-2 mb-2 border-b border-zinc-200 dark:border-hairline">
-          <div>
-            <div class="text-xs font-extrabold">Danh sách câu</div>
-            <div id="navDrawerStats" class="text-[10px] text-zinc-500">0/0 đã chọn</div>
+      <!-- Tab Overlay (Desktop & Mobile): BOTH Info bar & Question Navigator stacked on the RIGHT, translucent over explanation -->
+      <div id="quizTabOverlay" class="hidden fixed top-3 right-3 bottom-3 w-[calc(100vw-1.5rem)] max-w-xs z-[45] flex flex-col gap-3">
+        <!-- Top Stacked Box: Mode / Progress / Submit / Exit -->
+        <aside id="quizLeftBar" class="rounded-2xl border border-zinc-300/80 dark:border-hairline bg-white/85 dark:bg-card/85 backdrop-blur-md p-3.5 shadow-2xl space-y-3 shrink-0">
+          <div class="flex flex-col items-stretch gap-2 text-xs sm:text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span id="quizModeBadge" class="px-2.5 py-1 rounded-full font-bold text-[11px]"></span>
+              <span id="quizProgressLabel" class="font-bold">Câu 1 / 10</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-900 overflow-hidden">
+              <div id="quizProgressBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" id="quizSubmitBtn" onclick="requestSubmitExam()" class="hidden flex-1 px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black">
+                Nộp bài
+              </button>
+              <button type="button" onclick="confirmExitQuiz()" class="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">
+                Thoát <span class="text-[10px] opacity-60 hidden sm:inline">[Esc]</span>
+              </button>
+            </div>
           </div>
-          <button type="button" onclick="toggleNavDrawer(false)" title="Thu gọn [Tab]" class="px-2 h-6 rounded-lg border border-zinc-300 dark:border-hairline text-[11px] font-extrabold hover:border-emerald-500">
-            ×
-          </button>
-        </div>
-        <div id="quizNavGrid" class="flex-1 overflow-y-auto grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-3 gap-1.5 pr-0.5 content-start"></div>
-      </aside>
+        </aside>
+
+        <!-- Bottom Stacked Box: Question Navigator Panel -->
+        <aside id="navDrawerPanel" class="flex-1 min-h-0 rounded-2xl border border-zinc-300/80 dark:border-hairline bg-white/85 dark:bg-card/85 backdrop-blur-md p-3 flex flex-col shadow-2xl">
+          <div class="flex items-center justify-between pb-2 mb-2 border-b border-zinc-200 dark:border-hairline shrink-0">
+            <div>
+              <div class="text-xs font-extrabold">Danh sách câu</div>
+              <div id="navDrawerStats" class="text-[10px] text-zinc-500">0/0 đã chọn</div>
+            </div>
+            <button type="button" onclick="toggleNavDrawer(false)" title="Thu gọn [Tab]" class="px-2 h-6 rounded-lg border border-zinc-300 dark:border-hairline text-[11px] font-extrabold hover:border-emerald-500">
+              ×
+            </button>
+          </div>
+          <div id="quizNavGrid" class="flex-1 overflow-y-auto grid grid-cols-5 sm:grid-cols-4 gap-1.5 pr-0.5 content-start"></div>
+        </aside>
+      </div>
     </section>
 
     <!-- ======== VIEW 5: RESULTS & REVIEW ======== -->
@@ -2103,6 +2123,115 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
             hint: '',
             generalRationale: '',
             explicitLetter: '',
+            inRationale: false,
+            rationaleTarget: null,
+            options: []
+          };
+          lastOpt = null;
+          continue;
+        }
+
+        // Inside a question
+        if (cur) {
+          // Answer line: "Đáp án: B", "ĐA: C", "Answer: A", "Key: D"
+          const ansM = line.match(/^(?:đáp\s*án(?:\s*đúng)?|đa|answer|key)\s*[:\-]\s*(?:đáp\s*án\s*)?([A-F1-6])(?:\b|[\.\)])/i);
+          if (ansM) {
+            const raw = ansM[1].toLowerCase();
+            cur.explicitLetter = /[1-6]/.test(raw) ? String.fromCharCode(96 + parseInt(raw, 10)) : raw;
+            cur.inRationale = false;
+            cur.rationaleTarget = null;
+            lastOpt = null;
+            continue;
+          }
+
+          // Hint line: "Gợi ý: ..."
+          const hintM = line.match(/^(?:gợi\s*ý|hint)\s*[:\-]\s*(.+)$/i);
+          if (hintM) {
+            cur.hint = hintM[1].trim();
+            cur.inRationale = false;
+            cur.rationaleTarget = null;
+            lastOpt = null;
+            continue;
+          }
+
+          // Option-specific rationale: "Giải thích A: ..." (supports multi-line & empty first line)
+          const optRatM = line.match(/^(?:giải\s*thích|gt|rationale)\s+(?:đáp\s*án\s*)?([A-F])\s*[:\-]\s*(.*)$/i);
+          if (optRatM) {
+            const l = optRatM[1].toLowerCase();
+            const target = cur.options.find(o => o.letter === l) || null;
+            if (target) {
+              target.rationale = optRatM[2].trim();
+              cur.inRationale = true;
+              cur.rationaleTarget = target;
+            }
+            lastOpt = null;
+            continue;
+          }
+
+          // General rationale: "Giải thích: ..." / "GT: ..." (supports multi-line & empty first line)
+          const genRatM = line.match(/^(?:giải\s*thích(?:\s*đúng|\s*chung)?|gt|rationale|explanation)\s*[:\-]\s*(.*)$/i);
+          if (genRatM) {
+            cur.generalRationale = genRatM[1].trim();
+            cur.inRationale = true;
+            cur.rationaleTarget = 'general';
+            lastOpt = null;
+            continue;
+          }
+
+          // Multi-line continuation for rationale (preserves line breaks until next Câu X: / Chủ đề: / Đáp án: / Gợi ý:)
+          if (cur.inRationale) {
+            if (cur.rationaleTarget === 'general') {
+              cur.generalRationale = cur.generalRationale ? `${cur.generalRationale}\n${line}` : line;
+            } else if (cur.rationaleTarget) {
+              cur.rationaleTarget.rationale = cur.rationaleTarget.rationale
+                ? `${cur.rationaleTarget.rationale}\n${line}`
+                : line;
+            }
+            continue;
+          }
+
+          // Option line: "*A. ...", "A*. ...", "[x] A. ...", "A) ...", "A: ...", "A. ... (đúng)"
+          const optM = line.match(/^(?:(\*|\[x\]|✓|✔)\s*)?([A-F])(\*)?\s*[\.\):]\s*(.+)$/i);
+          if (optM) {
+            let optText = optM[4].trim();
+            let isCorrect = Boolean(optM[1] || optM[3]);
+            if (/\s*(\((?:đúng|dung|correct)\)|\[x\]|✓|✔)\s*$/i.test(optText)) {
+              isCorrect = true;
+              optText = optText.replace(/\s*(\((?:đúng|dung|correct)\)|\[x\]|✓|✔)\s*$/i, '').trim();
+            }
+            const optObj = {
+              letter: optM[2].toLowerCase(),
+              text: optText,
+              isCorrect,
+              rationale: '',
+              letterStyled: Boolean(entry.letterStyled),
+              textStyled: Boolean(entry.textStyled)
+            };
+            cur.options.push(optObj);
+            lastOpt = optObj;
+            continue;
+          }
+
+          // Continuation line (multi-line question or option)
+          if (lastOpt) {
+            lastOpt.text += ' ' + line;
+            if (entry.textStyled) lastOpt.textStyled = true;
+          } else if (cur.options.length === 0) {
+            cur.question += ' ' + line;
+          }
+        }
+      }
+      if (cur) pendingQs.push(cur);
+          const m = qExplicitM || qNumOnlyM;
+          const qNum = m[1] ? parseInt(m[1], 10) : (++autoQNum);
+          if (m[1]) autoQNum = Math.max(autoQNum, qNum);
+          cur = {
+            qNum,
+            topic: currentTopic,
+            question: m[2].trim(),
+            hint: '',
+            generalRationale: '',
+            explicitLetter: '',
             options: []
           };
           lastOpt = null;
@@ -3166,53 +3295,79 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
         optBox.appendChild(btn);
       });
 
-      // Learn feedback with SPECIFIC rationales
-      const fb = document.getElementById('qLearnFeedback');
-      if (reveal) {
-        fb.classList.remove('hidden');
+      // Check whether this question has any explanation text at all
+      const lettersRef = letters;
+      const hasExplanation = item.options.some(o => String(o.rationale || '').trim().length > 0);
+      const masteryBox = document.getElementById('qMasteryNoteBox');
+      if (masteryBox) {
+        if (reveal && item.masteryNote) {
+          masteryBox.textContent = item.masteryNote;
+          masteryBox.classList.remove('hidden');
+        } else {
+          masteryBox.classList.add('hidden');
+        }
+      }
+
+      // Build right-side / mobile explanation panel content (never shows "Chính xác! Bạn đã chọn đáp án.")
+      const wrapperEl = document.getElementById('quizLayoutWrapper');
+      const mainColEl = document.getElementById('quizMainColumn');
+      const expPanel = document.getElementById('quizExplanationPanel');
+      const expContent = document.getElementById('quizExplanationContent');
+      const mobileExpBtn = document.getElementById('mobileShowExpBtn');
+
+      if (reveal && hasExplanation) {
         const chosen = item.options[item.userPick];
         const correct = item.options.find(o => o.isCorrect);
-        let html = '';
+        let expHtml = '';
 
-        if (!chosen.isCorrect) {
-          html += `
-            <div class="rounded-xl p-3.5 text-xs sm:text-sm border border-rose-500/40 bg-rose-500/10">
-              <div class="font-bold text-rose-500 mb-0.5">✗ Vì sao bạn chọn sai:</div>
-              <div class="text-zinc-700 dark:text-zinc-200">${escapeHtml(chosen.rationale || 'Đáp án này chưa chính xác.')}</div>
-            </div>
-            <div class="rounded-xl p-3.5 text-xs sm:text-sm border border-emerald-500/40 bg-emerald-500/10">
-              <div class="font-bold text-emerald-500 mb-0.5">✓ Đáp án đúng (${letters[item.options.indexOf(correct)]}):</div>
-              <div class="text-zinc-700 dark:text-zinc-200">${escapeHtml(correct.rationale || correct.text)}</div>
+        if (!chosen.isCorrect && String(chosen.rationale || '').trim()) {
+          expHtml += `
+            <div class="rounded-xl p-3.5 border border-rose-500/40 bg-rose-500/10">
+              <div class="font-bold text-rose-500 mb-1">✗ Giải thích đáp án đã chọn (${lettersRef[item.userPick]}):</div>
+              <div class="whitespace-pre-line">${escapeHtml(chosen.rationale)}</div>
             </div>
           `;
-        } else {
-          html += `
-            <div class="rounded-xl p-3.5 text-xs sm:text-sm border border-emerald-500/40 bg-emerald-500/10">
-              <div class="font-bold text-emerald-500 mb-0.5">✓ Chính xác!</div>
-              <div class="text-zinc-700 dark:text-zinc-200">${escapeHtml(correct.rationale || 'Bạn đã chọn đúng đáp án.')}</div>
+        }
+        if (correct && String(correct.rationale || '').trim()) {
+          expHtml += `
+            <div class="rounded-xl p-3.5 border border-emerald-500/40 bg-emerald-500/10">
+              <div class="font-bold text-emerald-500 mb-1">✓ Đáp án đúng (${lettersRef[item.options.indexOf(correct)]}):</div>
+              <div class="whitespace-pre-line">${escapeHtml(correct.rationale)}</div>
             </div>
           `;
-          // Collapsible other rationales
-          const others = item.options.filter((o, i) => i !== item.userPick && o.rationale);
-          if (others.length > 0) {
-            html += `
-              <details class="rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian p-3 text-xs">
-                <summary class="font-semibold cursor-pointer text-zinc-500">Xem giải thích các đáp án còn lại</summary>
-                <div class="mt-2 space-y-1.5">
-                  ${others.map(o => `<div><strong>${letters[item.options.indexOf(o)]}.</strong> ${escapeHtml(o.rationale)}</div>`).join('')}
+        }
+        const others = item.options.filter((o, i) => i !== item.userPick && o !== correct && String(o.rationale || '').trim());
+        if (others.length > 0) {
+          expHtml += `
+            <div class="space-y-2 pt-1">
+              <div class="text-[11px] font-bold uppercase tracking-wide text-zinc-500">Các đáp án khác</div>
+              ${others.map(o => `
+                <div class="rounded-xl p-3 border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian">
+                  <div class="font-bold mb-0.5">${lettersRef[item.options.indexOf(o)]}.</div>
+                  <div class="whitespace-pre-line">${escapeHtml(o.rationale)}</div>
                 </div>
-              </details>
-            `;
-          }
+              `).join('')}
+            </div>
+          `;
         }
 
-        if (item.masteryNote) {
-          html += `<div class="text-xs font-bold px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-500">${escapeHtml(item.masteryNote)}</div>`;
-        }
+        expContent.innerHTML = expHtml;
+        if (mobileExpBtn) mobileExpBtn.classList.remove('hidden');
 
-        fb.innerHTML = html;
+        // Desktop: shift question left & show right panel; Mobile: open only when user taps "Xem giải thích"
+        wrapperEl.className = 'w-full max-w-[92rem] h-full flex items-center justify-center lg:justify-between gap-4 lg:gap-5 pt-11 pb-2 lg:py-4 transition-all duration-200';
+        mainColEl.className = 'w-full max-w-3xl lg:max-w-none lg:flex-1 max-h-full overflow-y-auto overscroll-contain space-y-3 py-1 transition-all duration-200';
+        expPanel.className = mobileExpOpen
+          ? 'fixed inset-3 z-50 lg:static lg:z-30 flex flex-col gap-3 rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-5 shadow-2xl lg:shadow-xl overflow-y-auto overscroll-contain max-h-full lg:w-[44%] lg:max-w-xl'
+          : 'hidden lg:flex flex-col gap-3 z-30 rounded-2xl border border-zinc-200 dark:border-hairline bg-white dark:bg-card p-5 shadow-xl overflow-y-auto overscroll-contain max-h-full lg:w-[44%] lg:max-w-xl';
       } else {
-        fb.classList.add('hidden');
+        mobileExpOpen = false;
+        if (mobileExpBtn) mobileExpBtn.classList.add('hidden');
+        expPanel.className = 'hidden';
+        expContent.innerHTML = '';
+        // Default: question card centered in viewport
+        wrapperEl.className = 'w-full max-w-3xl h-full flex items-center justify-center gap-4 lg:gap-5 pt-11 pb-2 lg:py-4 transition-all duration-200';
+        mainColEl.className = 'w-full max-w-3xl max-h-full overflow-y-auto overscroll-contain space-y-3 py-1 transition-all duration-200';
       }
 
       document.getElementById('qPrevBtn').disabled = session.currentIndex === 0;
@@ -3235,13 +3390,17 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
     }
 
     let navDrawerOpen = false;
+    let mobileExpOpen = false;
 
     window.toggleNavDrawer = (forceState = null) => {
       navDrawerOpen = typeof forceState === 'boolean' ? forceState : !navDrawerOpen;
-      const leftBar = document.getElementById('quizLeftBar');
-      const rightPanel = document.getElementById('navDrawerPanel');
-      if (leftBar) leftBar.classList.toggle('hidden', !navDrawerOpen);
-      if (rightPanel) rightPanel.classList.toggle('hidden', !navDrawerOpen);
+      const overlay = document.getElementById('quizTabOverlay');
+      if (overlay) overlay.classList.toggle('hidden', !navDrawerOpen);
+    };
+
+    window.toggleMobileExplanation = (forceState = null) => {
+      mobileExpOpen = typeof forceState === 'boolean' ? forceState : !mobileExpOpen;
+      renderQuizQuestion();
     };
 
     let lastOptTap = { idx: -1, qIdx: -1, time: 0 };
@@ -3349,6 +3508,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
     window.goPrevQuestion = () => {
       if (session.currentIndex > 0) {
         session.currentIndex--;
+        mobileExpOpen = false;
         renderQuizQuestion();
       }
     };
@@ -3356,6 +3516,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
     window.goNextQuestion = () => {
       if (session.currentIndex < session.questions.length - 1) {
         session.currentIndex++;
+        mobileExpOpen = false;
         renderQuizQuestion();
       } else {
         if (session.mode === 'exam') requestSubmitExam();
