@@ -66,6 +66,22 @@
       background-color: rgba(16, 185, 129, 0.12) !important;
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25) !important;
     }
+    .kbd-hint {
+      display: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 5px;
+      border: 1px solid currentColor;
+      opacity: 0.65;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    @media (min-width: 640px) {
+      .kbd-hint { display: inline-block; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -87,20 +103,24 @@
 
       <!-- Header Actions -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button type="button" onclick="openHistoryModal()" title="Lịch sử thi thử" class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-hairline bg-zinc-100 dark:bg-card hover:bg-zinc-200 dark:hover:bg-card2 transition">
+        <button type="button" onclick="openShortcutsModal()" title="Bảng phím tắt [?]" class="hidden sm:inline-flex items-center px-2 py-1.5 rounded-lg text-xs font-extrabold border border-zinc-200 dark:border-hairline bg-zinc-100 dark:bg-card hover:border-emerald-500 transition">
+          ? <span class="kbd-hint">?</span>
+        </button>
+
+        <button type="button" onclick="openHistoryModal()" title="Lịch sử thi thử [L]" class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-hairline bg-zinc-100 dark:bg-card hover:bg-zinc-200 dark:hover:bg-card2 transition">
           <span class="sm:hidden">🕒</span>
-          <span class="hidden sm:inline">🕒 Lịch sử</span>
+          <span class="hidden sm:inline">🕒 Lịch sử<span class="kbd-hint">L</span></span>
         </button>
 
-        <button type="button" onclick="openImportModal()" title="Nạp câu hỏi (Excel / Word / CSV / TXT / JSON)" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
-          + JSON
+        <button type="button" onclick="openImportModal()" title="Nạp câu hỏi [I]" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+          + JSON<span class="kbd-hint">I</span>
         </button>
 
-        <button type="button" onclick="manualCloudRefresh()" id="refreshCloudBtn" title="Tải lại từ đám mây" class="p-2 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-hairline bg-zinc-100 dark:bg-card hover:bg-zinc-200 dark:hover:bg-card2 transition">
+        <button type="button" onclick="manualCloudRefresh()" id="refreshCloudBtn" title="Tải lại từ đám mây [R]" class="p-2 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-hairline bg-zinc-100 dark:bg-card hover:bg-zinc-200 dark:hover:bg-card2 transition">
           ↻
         </button>
 
-        <button type="button" id="themeToggleBtn" onclick="toggleTheme()" title="Chuyển giao diện Sáng / Tối" class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-hairline bg-zinc-100 dark:bg-card hover:bg-zinc-200 dark:hover:bg-card2 transition">
+        <button type="button" id="themeToggleBtn" onclick="toggleTheme()" title="Chuyển giao diện Sáng / Tối [T]" class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-semibold border border-zinc-200 dark:border-hairline bg-zinc-100 dark:bg-card hover:bg-zinc-200 dark:hover:bg-card2 transition">
           ☀️
         </button>
       </div>
@@ -138,17 +158,17 @@
         </div>
 
         <div class="mt-4 pt-4 border-t border-zinc-200 dark:border-hairline flex flex-wrap items-center gap-2">
-          <button type="button" onclick="openCreateSubjectModal()" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-black">
-            + Tạo môn học
+          <button type="button" onclick="openCreateSubjectModal()" title="Tạo môn học mới [N]" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-black">
+            + Tạo môn học<span class="kbd-hint">N</span>
           </button>
-          <button type="button" onclick="openImportModal()" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold border border-zinc-300 dark:border-hairline bg-zinc-100 dark:bg-card2 hover:bg-zinc-200 dark:hover:bg-zinc-800">
-            📥 Nạp câu hỏi (Excel / Word / JSON)
+          <button type="button" onclick="openImportModal()" title="Nạp câu hỏi [I]" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold border border-zinc-300 dark:border-hairline bg-zinc-100 dark:bg-card2 hover:bg-zinc-200 dark:hover:bg-zinc-800">
+            📥 Nạp câu hỏi (Excel / Word / JSON)<span class="kbd-hint">I</span>
           </button>
-          <button type="button" id="homeWrongReviewBtn" onclick="startWrongReview('all')" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-40 disabled:cursor-not-allowed">
-            🔥 Ôn lại câu sai (<span id="homeWrongBadge">0</span>)
+          <button type="button" id="homeWrongReviewBtn" onclick="startWrongReview('all')" title="Ôn lại câu sai [W]" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-40 disabled:cursor-not-allowed">
+            🔥 Ôn lại câu sai (<span id="homeWrongBadge">0</span>)<span class="kbd-hint">W</span>
           </button>
-          <button type="button" onclick="openBackupModal()" class="press-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-zinc-300 dark:border-hairline text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-card2 ml-auto">
-            Sao lưu / Khôi phục
+          <button type="button" onclick="openBackupModal()" title="Sao lưu / Khôi phục [B]" class="press-btn px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border border-zinc-300 dark:border-hairline text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-card2 ml-auto">
+            Sao lưu / Khôi phục<span class="kbd-hint">B</span>
           </button>
         </div>
       </div>
@@ -202,21 +222,21 @@
             <p id="subjectMetaText" class="text-xs sm:text-sm text-zinc-500 mt-0.5"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="openRenameSubjectModal()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">Đổi tên</button>
-            <button type="button" onclick="exportSubjectJSON()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">⬇ Xuất JSON môn</button>
-            <button type="button" onclick="confirmDeleteSubject()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-rose-500/40 text-rose-500 hover:bg-rose-500/10">Xóa môn</button>
+            <button type="button" onclick="openRenameSubjectModal()" title="Đổi tên môn [E]" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">Đổi tên<span class="kbd-hint">E</span></button>
+            <button type="button" onclick="exportSubjectJSON()" title="Xuất JSON môn [X]" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">⬇ Xuất JSON môn<span class="kbd-hint">X</span></button>
+            <button type="button" onclick="confirmDeleteSubject()" title="Xóa môn [Shift+D]" class="px-3 py-2 rounded-xl text-xs font-semibold border border-rose-500/40 text-rose-500 hover:bg-rose-500/10">Xóa môn<span class="kbd-hint">⇧D</span></button>
           </div>
         </div>
 
         <div class="pt-3 border-t border-zinc-200 dark:border-hairline flex flex-wrap items-center gap-2">
-          <button type="button" onclick="openCreateTopicModal()" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-black">
-            + Tạo mục / chủ đề
+          <button type="button" onclick="openCreateTopicModal()" title="Tạo mục / chủ đề [N]" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-black">
+            + Tạo mục / chủ đề<span class="kbd-hint">N</span>
           </button>
-          <button type="button" onclick="openImportModal('__current__')" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold border border-zinc-300 dark:border-hairline bg-zinc-100 dark:bg-card2 hover:bg-zinc-200 dark:hover:bg-zinc-800">
-            📥 Nạp câu hỏi vào môn này
+          <button type="button" onclick="openImportModal('__current__')" title="Nạp câu hỏi [I]" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold border border-zinc-300 dark:border-hairline bg-zinc-100 dark:bg-card2 hover:bg-zinc-200 dark:hover:bg-zinc-800">
+            📥 Nạp câu hỏi vào môn này<span class="kbd-hint">I</span>
           </button>
-          <button type="button" id="subjectWrongReviewBtn" onclick="startWrongReview('subject')" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-40">
-            🔥 Ôn câu sai môn này (<span id="subjectWrongBadge">0</span>)
+          <button type="button" id="subjectWrongReviewBtn" onclick="startWrongReview('subject')" title="Ôn câu sai môn này [W]" class="press-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-40">
+            🔥 Ôn câu sai môn này (<span id="subjectWrongBadge">0</span>)<span class="kbd-hint">W</span>
           </button>
         </div>
       </div>
@@ -230,8 +250,8 @@
           </label>
           <span class="text-zinc-600 dark:text-zinc-300">Đã chọn <strong id="selectedTopicsCount">0</strong> mục (<strong id="selectedTopicsQCount">0</strong> câu)</span>
         </div>
-        <button type="button" id="startMixedQuizBtn" onclick="openQuizSetupForSelectedTopics()" class="press-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black disabled:opacity-40">
-          🔀 Trộn đề các mục đã chọn
+        <button type="button" id="startMixedQuizBtn" onclick="openQuizSetupForSelectedTopics()" title="Trộn đề [Enter / M]" class="press-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black disabled:opacity-40">
+          🔀 Trộn đề các mục đã chọn<span class="kbd-hint">Enter</span>
         </button>
       </div>
 
@@ -263,9 +283,9 @@
             <p id="managerMeta" class="text-xs text-zinc-500"></p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="openImportModal('__current__', '__current__')" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-black">+ Nạp đề</button>
-            <button type="button" onclick="exportTopicJSON()" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline">⬇ Xuất JSON</button>
-            <button type="button" onclick="openQuizSetup('__current_topic__', 'topic')" class="px-3 py-2 rounded-xl text-xs font-bold bg-sky-500 text-black">▶ Ôn lẻ mục này</button>
+            <button type="button" onclick="openImportModal('__current__', '__current__')" title="Nạp đề [I]" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-black">+ Nạp đề<span class="kbd-hint">I</span></button>
+            <button type="button" onclick="exportTopicJSON()" title="Xuất JSON [X]" class="px-3 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-hairline">⬇ Xuất JSON<span class="kbd-hint">X</span></button>
+            <button type="button" onclick="openQuizSetup('__current_topic__', 'topic')" title="Ôn lẻ [Enter / S]" class="px-3 py-2 rounded-xl text-xs font-bold bg-sky-500 text-black">▶ Ôn lẻ mục này<span class="kbd-hint">Enter</span></button>
           </div>
         </div>
 
@@ -367,8 +387,8 @@
               <div id="quizProgressBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
             </div>
             <div class="flex items-center gap-2 pt-1">
-              <button type="button" id="quizSubmitBtn" onclick="requestSubmitExam()" class="hidden flex-1 px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black">
-                Nộp bài
+              <button type="button" id="quizSubmitBtn" onclick="requestSubmitExam()" title="Nộp bài [S]" class="hidden flex-1 px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black">
+                Nộp bài<span class="kbd-hint">S</span>
               </button>
               <button type="button" onclick="confirmExitQuiz()" class="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">
                 Thoát <span class="text-[10px] opacity-60 hidden sm:inline">[Esc]</span>
@@ -424,14 +444,14 @@
         <div id="resMasteryDelta" class="text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-300"></div>
 
         <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
-          <button type="button" id="resRetryWrongBtn" onclick="retryWrongFromResults()" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-extrabold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-40">
-            🔥 Làm lại câu sai trong đề này
+          <button type="button" id="resRetryWrongBtn" onclick="retryWrongFromResults()" title="Làm lại câu sai [W]" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-extrabold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-40">
+            🔥 Làm lại câu sai trong đề này<span class="kbd-hint">W</span>
           </button>
-          <button type="button" onclick="retrySameSetShuffled()" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black">
-            🔀 Thi lại đề này (Xáo trộn mới)
+          <button type="button" onclick="retrySameSetShuffled()" title="Thi lại đề này [R]" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-extrabold bg-emerald-500 hover:bg-emerald-400 text-black">
+            🔀 Thi lại đề này (Xáo trộn mới)<span class="kbd-hint">R</span>
           </button>
-          <button type="button" onclick="navigateHome()" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">
-            Về trang chủ
+          <button type="button" onclick="navigateHome()" title="Về trang chủ [H / Esc]" class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-semibold border border-zinc-300 dark:border-hairline hover:bg-zinc-100 dark:hover:bg-card2">
+            Về trang chủ<span class="kbd-hint">H</span>
           </button>
         </div>
       </div>
@@ -695,6 +715,56 @@
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal('dialogModal')" class="px-4 py-2 rounded-xl text-sm font-semibold border border-zinc-300 dark:border-hairline">Hủy</button>
         <button type="button" id="dialogConfirmBtn" class="px-4 py-2 rounded-xl text-sm font-extrabold bg-emerald-500 text-black">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- 8. KEYBOARD SHORTCUTS MODAL -->
+  <div id="shortcutsModal" class="hidden fixed inset-0 z-[55] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl rounded-2xl border border-zinc-300 dark:border-hairline bg-white dark:bg-card p-5 sm:p-6 space-y-4 max-h-[88vh] overflow-y-auto fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">⌨️ Danh sách phím tắt toàn web</h3>
+        <button type="button" onclick="closeModal('shortcutsModal')" class="px-2.5 h-8 rounded-lg border border-zinc-300 dark:border-hairline font-bold text-xs flex items-center gap-1">× <span class="text-[10px] opacity-60">[Esc]</span></button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian p-3 space-y-1.5">
+          <div class="font-extrabold text-emerald-500 mb-1">Chung (Header)</div>
+          <div class="flex justify-between"><span>Trang chủ</span><kbd class="kbd-hint !inline-block">H</kbd></div>
+          <div class="flex justify-between"><span>Lịch sử thi thử</span><kbd class="kbd-hint !inline-block">L</kbd></div>
+          <div class="flex justify-between"><span>Nạp câu hỏi (+JSON)</span><kbd class="kbd-hint !inline-block">I</kbd></div>
+          <div class="flex justify-between"><span>Đồng bộ lại Cloud</span><kbd class="kbd-hint !inline-block">R</kbd></div>
+          <div class="flex justify-between"><span>Chuyển Sáng / Tối</span><kbd class="kbd-hint !inline-block">T</kbd></div>
+          <div class="flex justify-between"><span>Mở bảng phím tắt</span><kbd class="kbd-hint !inline-block">?</kbd></div>
+        </div>
+        <div class="rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian p-3 space-y-1.5">
+          <div class="font-extrabold text-sky-400 mb-1">Trang chủ &amp; Môn học</div>
+          <div class="flex justify-between"><span>Tạo môn / mục mới</span><kbd class="kbd-hint !inline-block">N</kbd></div>
+          <div class="flex justify-between"><span>Ôn lại câu sai</span><kbd class="kbd-hint !inline-block">W</kbd></div>
+          <div class="flex justify-between"><span>Sao lưu / Khôi phục</span><kbd class="kbd-hint !inline-block">B</kbd></div>
+          <div class="flex justify-between"><span>Mở nhanh môn / chọn mục</span><kbd class="kbd-hint !inline-block">1–9</kbd></div>
+          <div class="flex justify-between"><span>Đổi tên / Xuất JSON môn</span><span><kbd class="kbd-hint !inline-block">E</kbd> <kbd class="kbd-hint !inline-block">X</kbd></span></div>
+          <div class="flex justify-between"><span>Chọn tất cả / Trộn đề</span><span><kbd class="kbd-hint !inline-block">A</kbd> <kbd class="kbd-hint !inline-block">Enter</kbd></span></div>
+          <div class="flex justify-between"><span>Xóa môn (an toàn)</span><kbd class="kbd-hint !inline-block">Shift+D</kbd></div>
+        </div>
+        <div class="rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian p-3 space-y-1.5">
+          <div class="font-extrabold text-amber-500 mb-1">Quản lý câu hỏi &amp; Thiết lập</div>
+          <div class="flex justify-between"><span>Quay lại</span><kbd class="kbd-hint !inline-block">Esc / ←</kbd></div>
+          <div class="flex justify-between"><span>Tìm kiếm câu hỏi</span><kbd class="kbd-hint !inline-block">/</kbd></div>
+          <div class="flex justify-between"><span>Bỏ lọc file nguồn</span><kbd class="kbd-hint !inline-block">C</kbd></div>
+          <div class="flex justify-between"><span>Chế độ Học / Thi thử</span><span><kbd class="kbd-hint !inline-block">1</kbd> <kbd class="kbd-hint !inline-block">2</kbd></span></div>
+          <div class="flex justify-between"><span>Tăng/giảm số câu</span><kbd class="kbd-hint !inline-block">← / →</kbd></div>
+          <div class="flex justify-between"><span>Tăng/giảm thời gian</span><kbd class="kbd-hint !inline-block">Shift+←/→</kbd></div>
+          <div class="flex justify-between"><span>Bật/tắt mix Q / mix A</span><span><kbd class="kbd-hint !inline-block">Q</kbd> <kbd class="kbd-hint !inline-block">A</kbd></span></div>
+        </div>
+        <div class="rounded-xl border border-zinc-200 dark:border-hairline bg-zinc-50 dark:bg-obsidian p-3 space-y-1.5">
+          <div class="font-extrabold text-rose-500 mb-1">Đang làm bài &amp; Kết quả</div>
+          <div class="flex justify-between"><span>Chọn đáp án</span><span><kbd class="kbd-hint !inline-block">A–F</kbd> <kbd class="kbd-hint !inline-block">1–6</kbd></span></div>
+          <div class="flex justify-between"><span>Xác nhận / Tiếp / Trước</span><span><kbd class="kbd-hint !inline-block">Space</kbd> <kbd class="kbd-hint !inline-block">←/→</kbd></span></div>
+          <div class="flex justify-between"><span>Hiện/ẩn thanh phải</span><kbd class="kbd-hint !inline-block">Tab</kbd></div>
+          <div class="flex justify-between"><span>Gợi ý / Đánh dấu / Nộp</span><span><kbd class="kbd-hint !inline-block">H</kbd> <kbd class="kbd-hint !inline-block">F</kbd> <kbd class="kbd-hint !inline-block">S</kbd></span></div>
+          <div class="flex justify-between"><span>Giải thích (mobile)</span><kbd class="kbd-hint !inline-block">E</kbd></div>
+          <div class="flex justify-between"><span>Lọc KQ: Tất cả/Sai/Đúng</span><kbd class="kbd-hint !inline-block">1 / 2 / 3</kbd></div>
+        </div>
       </div>
     </div>
   </div>
@@ -3686,69 +3756,224 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       return escapeHtml(s).replace(/'/g, '&#39;');
     }
 
+    window.openShortcutsModal = () => openModal('shortcutsModal');
+
     document.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+      const isVisible = (id) => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      };
+
+      // Global Escape: close topmost modal first
       if (e.key === 'Escape') {
-        const modalIds = ['dialogModal', 'editQuestionModal', 'importModal', 'quizSetupModal', 'backupModal', 'historyModal'];
+        const modalIds = ['shortcutsModal', 'dialogModal', 'editQuestionModal', 'importModal', 'quizSetupModal', 'backupModal', 'historyModal'];
         for (const id of modalIds) {
-          const el = document.getElementById(id);
-          if (el && !el.classList.contains('hidden')) {
+          if (isVisible(id)) {
             e.preventDefault();
             closeModal(id);
             return;
           }
         }
-        if (!document.getElementById('quizView').classList.contains('hidden')) {
+        if (isVisible('quizView')) {
           e.preventDefault();
+          if (mobileExpOpen) { toggleMobileExplanation(false); return; }
+          if (navDrawerOpen) { toggleNavDrawer(false); return; }
           confirmExitQuiz();
+          return;
+        }
+        if (isVisible('topicManagerView')) {
+          e.preventDefault();
+          openSubject();
+          return;
+        }
+        if (isVisible('subjectView') || isVisible('resultView')) {
+          e.preventDefault();
+          navigateHome();
+          return;
         }
         return;
       }
 
+      // Open shortcuts guide with ?
+      if (!isTyping && (e.key === '?' || (e.shiftKey && e.key === '/'))) {
+        e.preventDefault();
+        if (isVisible('shortcutsModal')) closeModal('shortcutsModal');
+        else openShortcutsModal();
+        return;
+      }
+
+      // Ctrl/Cmd+S inside Import or Edit modals
+      if ((e.ctrlKey || e.metaKey) && k === 's') {
+        if (isVisible('importModal')) { e.preventDefault(); executeJsonImport(); return; }
+        if (isVisible('editQuestionModal')) { e.preventDefault(); saveEditedQuestion(); return; }
+      }
+
+      // Enter key shortcuts for modals
       if (e.key === 'Enter') {
-        if (!document.getElementById('dialogModal').classList.contains('hidden')) {
+        if (isVisible('dialogModal')) {
           e.preventDefault();
           document.getElementById('dialogConfirmBtn').click();
           return;
         }
-        if (!document.getElementById('quizSetupModal').classList.contains('hidden')) {
+        if (isVisible('quizSetupModal')) {
           e.preventDefault();
           confirmStartQuiz();
           return;
         }
-        if (!document.getElementById('importModal').classList.contains('hidden') && document.activeElement?.tagName !== 'TEXTAREA') {
+        if (isVisible('importModal') && document.activeElement?.tagName !== 'TEXTAREA') {
           e.preventDefault();
           executeJsonImport();
           return;
         }
-        if (!document.getElementById('editQuestionModal').classList.contains('hidden') && document.activeElement?.tagName !== 'TEXTAREA') {
+        if (isVisible('editQuestionModal') && document.activeElement?.tagName !== 'TEXTAREA') {
           e.preventDefault();
           saveEditedQuestion();
           return;
         }
       }
 
-      if (document.getElementById('quizView').classList.contains('hidden')) return;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        toggleNavDrawer();
+      // Quiz Setup Modal shortcuts
+      if (isVisible('quizSetupModal')) {
+        if (isTyping) return;
+        if (k === '1' || k === 'l') { e.preventDefault(); setSetupMode('learn'); }
+        else if (k === '2' || k === 'e') { e.preventDefault(); setSetupMode('exam'); }
+        else if (k === 'q') { e.preventDefault(); toggleMixQ(); }
+        else if (k === 'a') { e.preventDefault(); toggleMixA(); }
+        else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const dir = e.key === 'ArrowRight' ? 1 : -1;
+          if (e.shiftKey && setupMode === 'exam') {
+            const idx = TIMER_STEPS.indexOf(setupTimerMin);
+            const nextIdx = Math.max(0, Math.min(TIMER_STEPS.length - 1, idx + dir));
+            setSetupTimer(TIMER_STEPS[nextIdx]);
+          } else {
+            const steps = [...COUNT_STEPS, 'all'];
+            const cur = setupAllSelected ? 'all' : setupCount;
+            const nextIdx = Math.max(0, Math.min(steps.length - 1, steps.indexOf(cur) + dir));
+            setSetupCount(steps[nextIdx]);
+          }
+        }
         return;
       }
-      if (e.code === 'Space' || e.key === ' ') {
-        e.preventDefault();
-        if (e.shiftKey) goPrevQuestion();
-        else handleSpaceConfirmOrNext();
+
+      // Backup Modal shortcut
+      if (isVisible('backupModal') && !isTyping) {
+        if (k === 'e') { e.preventDefault(); exportFullBackup(); }
         return;
       }
-      const k = e.key.toLowerCase();
-      if (['1', 'a'].includes(k)) selectQuizOption(0);
-      else if (['2', 'b'].includes(k)) selectQuizOption(1);
-      else if (['3', 'c'].includes(k)) selectQuizOption(2);
-      else if (['4', 'd'].includes(k)) selectQuizOption(3);
-      else if (k === 'h') toggleHint();
-      else if (k === 'f' && session.mode === 'exam') toggleFlagCurrent();
-      else if (e.key === 'ArrowRight') goNextQuestion();
-      else if (e.key === 'ArrowLeft') goPrevQuestion();
+
+      // Ignore if any other modal is open
+      if (['shortcutsModal', 'dialogModal', 'editQuestionModal', 'importModal', 'historyModal'].some(isVisible)) return;
+
+      // Quiz View shortcuts
+      if (isVisible('quizView')) {
+        if (isTyping) return;
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          toggleNavDrawer();
+          return;
+        }
+        if (e.code === 'Space' || e.key === ' ') {
+          e.preventDefault();
+          if (e.shiftKey) goPrevQuestion();
+          else handleSpaceConfirmOrNext();
+          return;
+        }
+        if (['1', 'a'].includes(k)) selectQuizOption(0);
+        else if (['2', 'b'].includes(k)) selectQuizOption(1);
+        else if (['3', 'c'].includes(k)) selectQuizOption(2);
+        else if (['4', 'd'].includes(k)) selectQuizOption(3);
+        else if (['5', 'e'].includes(k) && session.questions[session.currentIndex]?.options?.length >= 5 && !isTyping) selectQuizOption(4);
+        else if (['6', 'f'].includes(k) && session.questions[session.currentIndex]?.options?.length >= 6 && session.mode !== 'exam') selectQuizOption(5);
+        else if (k === 'h') toggleHint();
+        else if (k === 'f' && session.mode === 'exam') toggleFlagCurrent();
+        else if (k === 's' && session.mode === 'exam') requestSubmitExam();
+        else if (k === 'e') {
+          const mobileExpBtn = document.getElementById('mobileShowExpBtn');
+          if (mobileExpBtn && !mobileExpBtn.classList.contains('hidden')) toggleMobileExplanation();
+        }
+        else if (e.key === 'ArrowRight') goNextQuestion();
+        else if (e.key === 'ArrowLeft') goPrevQuestion();
+        return;
+      }
+
+      // Outside Quiz View: ignore shortcuts when typing in inputs
+      if (isTyping) return;
+
+      // Global Header shortcuts
+      if (k === 't') { e.preventDefault(); toggleTheme(); return; }
+      if (k === 'l') { e.preventDefault(); openHistoryModal(); return; }
+      if (k === 'i') {
+        e.preventDefault();
+        if (isVisible('topicManagerView')) openImportModal('__current__', '__current__');
+        else if (isVisible('subjectView')) openImportModal('__current__');
+        else openImportModal();
+        return;
+      }
+      if (k === 'r' && !isVisible('resultView')) { e.preventDefault(); manualCloudRefresh(); return; }
+      if (k === 'h') { e.preventDefault(); navigateHome(); return; }
+
+      // Home View shortcuts
+      if (isVisible('homeView')) {
+        if (k === 'n') { e.preventDefault(); openCreateSubjectModal(); }
+        else if (k === 'w') { e.preventDefault(); startWrongReview('all'); }
+        else if (k === 'b') { e.preventDefault(); openBackupModal(); }
+        else if (/^[1-9]$/.test(e.key)) {
+          const s = state.subjects[Number(e.key) - 1];
+          if (s) { e.preventDefault(); openSubject(s.id); }
+        }
+        return;
+      }
+
+      // Subject View shortcuts
+      if (isVisible('subjectView')) {
+        if (e.key === 'Backspace') { e.preventDefault(); navigateHome(); }
+        else if (k === 'n') { e.preventDefault(); openCreateTopicModal(); }
+        else if (k === 'e') { e.preventDefault(); openRenameSubjectModal(); }
+        else if (k === 'x') { e.preventDefault(); exportSubjectJSON(); }
+        else if (e.shiftKey && k === 'd') { e.preventDefault(); confirmDeleteSubject(); }
+        else if (k === 'w') { e.preventDefault(); startWrongReview('subject'); }
+        else if (k === 'a') {
+          e.preventDefault();
+          const cb = document.getElementById('selectAllTopicsCheckbox');
+          if (cb) { cb.checked = !cb.checked; toggleSelectAllTopics(cb.checked); }
+        }
+        else if ((e.key === 'Enter' || k === 'm') && selectedTopicIds.size > 0) {
+          e.preventDefault();
+          openQuizSetupForSelectedTopics();
+        }
+        else if (/^[1-9]$/.test(e.key)) {
+          const sTopics = state.topics.filter(t => t.subjectId === activeSubjectId);
+          const t = sTopics[Number(e.key) - 1];
+          if (t) { e.preventDefault(); toggleTopicSelect(t.id, !selectedTopicIds.has(t.id)); }
+        }
+        return;
+      }
+
+      // Topic Manager View shortcuts
+      if (isVisible('topicManagerView')) {
+        if (e.key === 'Backspace') { e.preventDefault(); openSubject(); }
+        else if (k === 'x') { e.preventDefault(); exportTopicJSON(); }
+        else if (e.key === 'Enter' || k === 's') { e.preventDefault(); openQuizSetup('__current_topic__', 'topic'); }
+        else if (k === 'c') { e.preventDefault(); setActiveSourceFilter(''); }
+        else if (e.key === '/') {
+          e.preventDefault();
+          const inp = document.getElementById('questionSearchInput');
+          if (inp) inp.focus();
+        }
+        return;
+      }
+
+      // Result View shortcuts
+      if (isVisible('resultView')) {
+        if (k === 'w') { e.preventDefault(); retryWrongFromResults(); }
+        else if (k === 'r') { e.preventDefault(); retrySameSetShuffled(); }
+        else if (e.key === '1') { e.preventDefault(); renderReviewItems('all'); }
+        else if (e.key === '2') { e.preventDefault(); renderReviewItems('wrong'); }
+        else if (e.key === '3') { e.preventDefault(); renderReviewItems('correct'); }
+      }
     });
 
     // =========================================================================
