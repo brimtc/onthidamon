@@ -2013,7 +2013,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       }));
     }
 
-    // ---- Rich text entry parser (supports Word bold/underline + inline options + answer key) ----
+    // ---- Rich text entry parser (supports Word bold/underline + inline options + multi-line explanation + answer key) ----
     function parseQuestionEntries(rawEntries, externalAnswerKey = {}) {
       const answerKey = { ...externalAnswerKey };
       const entries = [];
@@ -2031,6 +2031,7 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
       let currentTopic = '';
       let cur = null;
       let lastOpt = null;
+      let readingExplain = false;
       let inAnswerKeySection = false;
       let autoQNum = 0;
 
@@ -2062,8 +2063,10 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
           return;
         }
         q.options.forEach((o, idx) => { o.isCorrect = (idx === correctIdx); });
-        if (!q.options[correctIdx].rationale && q.generalRationale) {
-          q.options[correctIdx].rationale = q.generalRationale;
+        // Đưa phần giải thích nhiều dòng (q.explanation) vào đáp án đúng để giao diện hiện thị đầy đủ
+        const finalExplain = (q.explanation || q.generalRationale || '').trim();
+        if (!q.options[correctIdx].rationale && finalExplain) {
+          q.options[correctIdx].rationale = finalExplain;
         }
         items.push({
           topic: q.topic || '',
@@ -2082,12 +2085,12 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
         // Detect Answer Key heading
         if (/^(?:bảng\s*đáp\s*án|đáp\s*án(?:\s*đề\s*thi|\s*trắc\s*nghiệm|\s*tham\s*khảo)?|answer\s*key)\s*:?$/i.test(line)) {
           if (cur) { pendingQs.push(cur); cur = null; lastOpt = null; }
+          readingExplain = false;
           inAnswerKeySection = true;
           continue;
         }
 
         if (inAnswerKeySection) {
-          // Allow exiting answer key section if a new topic or "Câu X:" starts
           if (/^(?:chủ\s*đề|mục|chương|topic)\s*[:\-]\s*(.+)$/i.test(line)) {
             inAnswerKeySection = false;
           } else if (/^(?:câu|bài|question|q)\s*\d+\s*[\.\:\)]\s+.{6,}/i.test(line)) {
@@ -2102,91 +2105,127 @@ Giải thích: Tủ sấy khí nóng khô tiêu chuẩn là 170–180°C trong 1
         const topicM = line.match(/^(?:chủ\s*đề|mục|chương|topic)\s*[:\-]\s*(.+)$/i);
         if (topicM) {
           if (cur) { pendingQs.push(cur); cur = null; lastOpt = null; }
+          readingExplain = false;
           currentTopic = topicM[1].trim();
           continue;
         }
 
-        // Question start: "Câu 1: ...", "Bài 2. ...", "Q3) ...", or "1. ..." (when not inside a fresh option-less question)
+        // Question start: "Câu 1: ...", "Bài 2. ...", "Q3) ...", or "1. ..."
         const qExplicitM = line.match(/^(?:câu|bài|question|q)\s*(\d+)?\s*[\.\:\)]\s*(.+)$/i);
         const qNumOnlyM = (!qExplicitM && (!cur || cur.options.length >= 2 || cur.explicitLetter))
           ? line.match(/^(\d{1,4})\s*[\.\)]\s+(.+)$/)
           : null;
+
         if (qExplicitM || qNumOnlyM) {
           if (cur) pendingQs.push(cur);
+          readingExplain = false;
+          lastOpt = null;
+          autoQNum++;
           const m = qExplicitM || qNumOnlyM;
-          const parsedNum = m[1] ? parseInt(m[1], 10) : ++autoQNum;
-          if (parsedNum > autoQNum) autoQNum = parsedNum;
           cur = {
-            qNum: parsedNum,
+            qNum: m[1] ? parseInt(m[1], 10) : autoQNum,
             topic: currentTopic,
             question: m[2].trim(),
             hint: '',
+            explanation: '',
             generalRationale: '',
             explicitLetter: '',
             options: []
           };
-          lastOpt = null;
           continue;
         }
 
-        if (cur) {
-          // Explicit answer line: "Đáp án: B", "ĐA: C", "Answer: A"
-          const ansM = line.match(/^(?:đáp\s*án(?:\s*đúng)?|da|answer|key)\s*[:\-\.]?\s*(?:đáp\s*án\s*)?([A-F])\s*[\.\)]?$/i);
-          if (ansM) {
-            cur.explicitLetter = ansM[1].toLowerCase();
-            lastOpt = null;
-            continue;
-          }
+        if (!cur) continue;
 
-          // Hint line
-          const hintM = line.match(/^(?:gợi\s*ý|hint)\s*[:\-]\s*(.+)$/i);
-          if (hintM) {
-            cur.hint = hintM[1].trim();
-            lastOpt = null;
-            continue;
+        // Per-option explanation: "Giải thích A: ..."
+        const optRatM = line.match(/^giải\s*thích\s+(?:đáp\s*án\s+)?([a-f])\s*[:\.\-]\s*(.*)$/i);
+        if (optRatM) {
+          readingExplain = false;
+          lastOpt = null;
+          const letter = optRatM[1].toLowerCase();
+          const target = cur.options.find(o => o.letter === letter);
+          if (target) {
+            target.rationale = target.rationale
+              ? `${target.rationale}\n${optRatM[2].trim()}`
+              : optRatM[2].trim();
           }
+          continue;
+        }
 
-          // Explanation line
-          const expM = line.match(/^(?:giải\s*thích|hdg|hướng\s*dẫn\s*giải|explanation|rationale)\s*[:\-]\s*(.+)$/i);
-          if (expM) {
-            cur.generalRationale = cur.generalRationale
-              ? cur.generalRationale + '\n' + expM[1].trim()
-              : expM[1].trim();
-            lastOpt = null;
-            continue;
+        // General explanation: "Giải thích: ..." or "Giải thích." (multi-line supported)
+        const explainM = line.match(/^(?:giải\s*thích(?:\s*chung|\s*đúng|\s*chi\s*tiết)?|explanation|rationale)\s*[:\.\-]\s*(.*)$/i);
+        if (explainM) {
+          readingExplain = true;
+          lastOpt = null;
+          const content = explainM[1].trim();
+          if (content) {
+            cur.explanation = cur.explanation ? `${cur.explanation}\n${content}` : content;
           }
+          continue;
+        }
 
-          // Option line: "A. ...", "*A. ...", "A*. ...", "[x] B. ...", "✓ C. ..."
-          const optM = line.match(/^(?:(\*|\[x\]|✓|✔)\s*)?([A-F])(\*?)\s*[\.\):]\s*(.+)$/i);
-          if (optM) {
-            let isCorrect = Boolean(optM[1] || optM[3]);
-            let optText = optM[4].trim();
-            if (/\s*(\((?:đúng|dung|correct)\)|\[x\]|✓|✔)\s*$/i.test(optText)) {
-              isCorrect = true;
-              optText = optText.replace(/\s*(\((?:đúng|dung|correct)\)|\[x\]|✓|✔)\s*$/i, '').trim();
-            }
-            const optObj = {
-              letter: optM[2].toLowerCase(),
-              text: optText,
-              isCorrect,
-              rationale: '',
-              letterStyled: Boolean(entry.letterStyled),
-              textStyled: Boolean(entry.textStyled)
-            };
-            cur.options.push(optObj);
-            lastOpt = optObj;
-            continue;
+        // Explicit answer line: "Đáp án: B"
+        const ansM = line.match(/^(?:đáp\s*án(?:\s*đúng)?|answer|key)\s*[:\.\-]\s*(.+)$/i);
+        if (ansM) {
+          readingExplain = false;
+          lastOpt = null;
+          const rawA = stripAccents(ansM[1]);
+          const lm = rawA.match(/^(?:dap an\s*)?([a-f])[\.\)\s]*$/);
+          const nm = rawA.match(/^(?:dap an\s*)?([1-6])[\.\)\s]*$/);
+          if (lm) cur.explicitLetter = lm[1];
+          else if (nm && cur.options[parseInt(nm[1], 10) - 1]) {
+            cur.explicitLetter = cur.options[parseInt(nm[1], 10) - 1].letter;
           }
+          continue;
+        }
 
-          // Continuation line (multi-line question or option)
-          if (lastOpt) {
-            lastOpt.text += ' ' + line;
-            if (entry.textStyled) lastOpt.textStyled = true;
-          } else if (cur.options.length === 0) {
-            cur.question += ' ' + line;
+        // Hint line: "Gợi ý: ..."
+        const hintM = line.match(/^(?:gợi\s*ý|hint)\s*[:\.\-]\s*(.+)$/i);
+        if (hintM) {
+          readingExplain = false;
+          lastOpt = null;
+          cur.hint = cur.hint ? `${cur.hint}\n${hintM[1].trim()}` : hintM[1].trim();
+          continue;
+        }
+
+        // If currently reading explanation, append EVERY following line to cur.explanation (never to options[last])
+        if (readingExplain) {
+          cur.explanation = cur.explanation ? `${cur.explanation}\n${line}` : line;
+          continue;
+        }
+
+        // Option line: "*A. ...", "A. ...", "B) ..."
+        const optM = line.match(/^(?:(\*|\[x\]|✓|✔)\s*)?([A-F])(\*?)\s*[\.\):]\s*(.+)$/i);
+        if (optM) {
+          const isMarked = Boolean(optM[1] || optM[3]);
+          const letter = optM[2].toLowerCase();
+          let optText = optM[4].trim();
+          let endMarked = false;
+          if (/\s*(\((?:đúng|dung|correct)\)|\[x\]|✓|✔)\s*$/i.test(optText)) {
+            endMarked = true;
+            optText = optText.replace(/\s*(\((?:đúng|dung|correct)\)|\[x\]|✓|✔)\s*$/i, '').trim();
           }
+          const opt = {
+            letter,
+            text: optText,
+            isCorrect: isMarked || endMarked,
+            rationale: '',
+            letterStyled: Boolean(entry.letterStyled),
+            textStyled: Boolean(entry.textStyled)
+          };
+          cur.options.push(opt);
+          lastOpt = opt;
+          continue;
+        }
+
+        // Continuation lines (only when NOT reading explanation)
+        if (lastOpt) {
+          lastOpt.text += ` ${line}`;
+        } else {
+          cur.question += `\n${line}`;
         }
       }
+
       if (cur) pendingQs.push(cur);
 
       // Finalize all questions once the entire document (including any end-of-file answer key) is scanned
